@@ -2,7 +2,7 @@
   "name": "aigent-chat",
   "displayName": "Aigent Chat",
   "description": "Chat with OpenAI-compatible models and run agents using built-in workspace and MCP tools.",
-  "version": "0.1.24",
+  "version": "0.1.25",
   "publisher": "aigent",
   "license": "MIT",
   "engines": {
