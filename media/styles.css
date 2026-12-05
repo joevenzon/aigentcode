@@ -1,0 +1,226 @@
+:root { color-scheme: light dark; --line: var(--vscode-panel-border, #353a43); --muted: var(--vscode-descriptionForeground, #9096a1); --accent: var(--vscode-button-background, #386eee); }
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--vscode-foreground); background: var(--vscode-sideBar-background, var(--vscode-editor-background)); font-family: var(--vscode-font-family); font-size: var(--vscode-font-size, 13px); }
+[hidden] { display: none !important; }
+button, input, textarea, select { font: inherit; }
+button { cursor: pointer; border: 1px solid transparent; border-radius: 5px; padding: 6px 10px; color: var(--vscode-foreground); background: transparent; }
+button:hover { background: var(--vscode-toolbar-hoverBackground); }
+button:disabled { opacity: .45; cursor: default; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 2px; }
+.primary { background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
+.primary:hover { background: var(--vscode-button-hoverBackground); }
+.secondary { background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); }
+.secondary:hover { background: var(--vscode-button-secondaryHoverBackground); }
+.quiet { color: var(--muted); padding: 4px 6px; font-size: 12px; }
+.icon-button { width: 30px; height: 30px; padding: 2px; font-size: 19px; }
+input, textarea, select { width: 100%; border: 1px solid var(--vscode-input-border, var(--line)); border-radius: 5px; padding: 8px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); }
+textarea { resize: vertical; line-height: 1.5; }
+input::placeholder, textarea::placeholder { color: var(--vscode-input-placeholderForeground); }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+h2 { font-size: 16px; } h3 { font-size: 13px; }
+.muted, .hint { color: var(--muted); } .small { font-size: 11px; }
+.hint { font-size: 11px; line-height: 1.6; }
+.full { width: 100%; }
+#app { height: 100vh; display: flex; flex-direction: column; }
+
+/* Keep changed files above the composer with readable counts in narrow sidebars. */
+.file-changes { margin-bottom: 9px; padding-bottom: 7px; border-bottom: 1px solid var(--line); }
+.file-changes h3 { margin-bottom: 4px; color: var(--muted); font-size: 11px; font-weight: 500; }
+.file-changes-list { max-height: 150px; overflow-y: auto; }
+.file-change { display: flex; align-items: center; gap: 7px; width: 100%; padding: 4px 2px; text-align: left; font-size: 12px; }
+.file-change-name, .file-change-path { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-change-path { flex: 1; color: var(--muted); font-size: 10px; }
+.file-change-counts { display: flex; gap: 6px; flex-shrink: 0; margin-left: auto; font-variant-numeric: tabular-nums; }
+.lines-added { color: var(--vscode-gitDecoration-addedResourceForeground, #73c991); }
+.lines-removed { color: var(--vscode-gitDecoration-deletedResourceForeground, #f48771); }
+
+/* Single-row brand bar sized to the sidebar instead of a marketing header. The mark and buttons stay
+   small so the whole strip is ~35px tall; button sizing is scoped to the header to leave the shared
+   .icon-button rule (used by the notice dismiss button) at its larger touch target. */
+header { display: flex; align-items: center; justify-content: space-between; padding: 5px 8px; border-bottom: 1px solid var(--line); flex-shrink: 0; gap: 8px; }
+header .icon-button { width: 25px; height: 25px; font-size: 16px; }
+.brand { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.brand strong { font-size: 13px; letter-spacing: -.3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brand-mark { width: 23px; height: 23px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 7px; color: var(--vscode-textLink-foreground); font-size: 14px; font-weight: 700; flex-shrink: 0; }
+nav { display: flex; flex-shrink: 0; }
+#notice { display: flex; align-items: center; gap: 8px; justify-content: space-between; padding: 8px 12px; background: var(--vscode-inputValidation-infoBackground); border-bottom: 1px solid var(--vscode-inputValidation-infoBorder); }
+#notice.error { background: var(--vscode-inputValidation-errorBackground); }
+#noticeText { overflow-wrap: anywhere; font-size: 12px; }
+#chat { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 12px; scroll-behavior: smooth; }
+.chat-heading { display: flex; align-items: start; justify-content: space-between; gap: 6px; margin-bottom: 18px; }
+.chat-heading > div { min-width: 0; display: grid; gap: 5px; }
+.chat-heading > .chat-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; }
+#emptyState { max-width: 340px; margin: 14vh auto 24px; text-align: center; display: grid; gap: 16px; }
+#emptyState h2 { font-size: 20px; letter-spacing: -.5px; line-height: 1.35; }
+#emptyState p { color: var(--muted); line-height: 1.7; }
+.empty-mark { color: var(--vscode-textLink-foreground); font-size: 38px; }
+.turn { margin: 0 0 24px; }
+.user-message-group { margin-bottom: 16px; }
+.user-message { border: 0; border-radius: 8px; padding: 12px; background: var(--vscode-editor-background); }
+.message-footer { display: flex; gap: 8px; align-items: center; min-height: 24px; margin-top: 6px; }
+.message-time { margin-left: auto; color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; opacity: 0; pointer-events: none; }
+.fork-button { opacity: 0; pointer-events: none; }
+.user-message-group:hover .message-time, .assistant-message:hover .message-time,
+.user-message-group:focus-within .message-time, .assistant-message:focus-within .message-time,
+.user-message-group:hover .fork-button, .user-message-group:focus-within .fork-button { opacity: 1; pointer-events: auto; }
+.message-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }
+.assistant-message { padding: 0 3px; }
+.assistant-parts { display: grid; gap: 10px; }
+.markdown { line-height: 1.65; overflow-wrap: anywhere; min-width: 0; }
+.markdown > :first-child { margin-top: 0; }
+.markdown > :last-child { margin-bottom: 0; }
+.markdown p, .markdown ul, .markdown ol, .markdown blockquote, .markdown pre, .markdown-table { margin: 0 0 12px; }
+.markdown h1, .markdown h2, .markdown h3, .markdown h4, .markdown h5, .markdown h6 { margin: 18px 0 9px; font-weight: 600; line-height: 1.4; white-space: normal; overflow: visible; }
+.markdown h1 { font-size: 1.55em; } .markdown h2 { font-size: 1.35em; } .markdown h3 { font-size: 1.15em; }
+.markdown h4, .markdown h5, .markdown h6 { font-size: 1em; }
+.markdown ul, .markdown ol { padding-left: 24px; }
+.markdown li + li { margin-top: 4px; }
+.markdown li > p { margin-bottom: 6px; }
+.markdown li > ul, .markdown li > ol { margin: 4px 0; }
+.markdown a, a.file-link { color: var(--vscode-textLink-foreground); text-decoration: underline; }
+.markdown a:hover, a.file-link:hover { color: var(--vscode-textLink-activeForeground); }
+.markdown a:focus-visible, a.file-link:focus-visible, .markdown-table:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: 2px; }
+.markdown code { font-family: var(--vscode-editor-font-family, monospace); font-size: .92em; background: var(--vscode-textCodeBlock-background, var(--vscode-editor-background)); border-radius: 3px; padding: 2px 4px; }
+.markdown pre, .detail-body .markdown pre { padding: 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--vscode-textCodeBlock-background, var(--vscode-editor-background)); overflow-x: auto; white-space: pre; overflow-wrap: normal; line-height: 1.5; font-size: inherit; }
+.markdown pre code { padding: 0; background: transparent; border-radius: 0; white-space: inherit; }
+.markdown blockquote { border-left: 3px solid var(--vscode-textBlockQuote-border, var(--line)); padding: 4px 12px; color: var(--muted); background: var(--vscode-textBlockQuote-background); }
+.markdown blockquote > :last-child { margin-bottom: 0; }
+.markdown hr { border: 0; border-top: 1px solid var(--line); margin: 16px 0; }
+.markdown-table { max-width: 100%; overflow-x: auto; }
+.markdown table { border-collapse: collapse; width: max-content; min-width: 100%; font-size: .95em; }
+.markdown th, .markdown td { border: 1px solid var(--line); padding: 7px 10px; }
+.markdown th { background: var(--vscode-editor-background); font-weight: 600; }
+.markdown .align-left { text-align: left; } .markdown .align-center { text-align: center; } .markdown .align-right { text-align: right; }
+.image-gallery { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
+.image-gallery img { max-width: 100%; max-height: 190px; object-fit: contain; border-radius: 5px; }
+details { border: 1px solid var(--line); border-radius: 6px; font-size: 12px; }
+summary { padding: 8px 9px; cursor: pointer; color: var(--muted); overflow-wrap: anywhere; }
+details > .detail-body { border-top: 1px solid var(--line); padding: 10px; }
+
+/* Present thinking and tool calls as compact disclosures with inline status and a trailing chevron. */
+details.part-details { border: 0; border-radius: 0; min-width: 0; }
+.part-details > summary { display: flex; align-items: center; gap: 10px; width: fit-content; max-width: 100%; padding: 3px 0; list-style: none; }
+.part-details > summary::-webkit-details-marker { display: none; }
+.reasoning-label, .tool-status { font-variant-numeric: tabular-nums; }
+.tool-name, .tool-argument { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Limit argument previews to a short hint, yielding space to the status in narrow panels. */
+.tool-argument { max-width: 36ch; }
+.tool-status { flex-shrink: 0; white-space: nowrap; }
+.detail-chevron { width: 5px; height: 5px; border-top: 1px solid currentColor; border-right: 1px solid currentColor; transform: rotate(45deg); flex-shrink: 0; }
+.part-details[open] > summary .detail-chevron { transform: rotate(135deg); }
+.part-details > .detail-body { border-top: 0; border-bottom: 1px solid var(--line); padding: 10px 0; color: var(--muted); }
+
+.detail-body pre { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--vscode-editor-font-family, monospace); font-size: 11px; margin: 5px 0 10px; }
+.detail-body .label { color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .7px; }
+.error { color: var(--vscode-errorForeground, #e57676); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.thinking { color: var(--muted); padding: 3px; font-size: 12px; }
+.thinking::after { content: ' …'; }
+.server-status { padding: 8px; border: 1px solid var(--line); border-radius: 5px; font-size: 11px; color: var(--muted); line-height: 1.7; margin-bottom: 14px; overflow-wrap: anywhere; }
+
+/* Keep Bash status and terminal actions on one row whenever the panel has room. */
+.bash-status { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 4px 8px; }
+#bashStatus { min-width: 0; max-width: 100%; }
+.bash-status button { flex: 0 0 auto; padding: 2px 4px; font-size: inherit; white-space: nowrap; }
+
+#composerArea { flex-shrink: 0; padding: 9px 12px 12px; border-top: 1px solid var(--line); }
+
+/* Keep per-turn tool controls usable within narrow sidebars and large MCP catalogs. */
+.tool-picker { border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-bottom: 8px; }
+.tool-picker .section-heading { margin-bottom: 6px; }
+.tool-picker-actions { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+.tool-picker-list { max-height: 30vh; overflow-y: auto; overflow-wrap: anywhere; }
+#toolPickerStatus { white-space: pre-line; overflow-wrap: anywhere; }
+.tool-picker-group { border: 0; border-top: 1px solid var(--line); margin: 8px 0 0; padding: 8px 0 0; min-width: 0; }
+.tool-picker-group legend { padding: 0 5px; font-size: 12px; }
+.tool-picker-option { display: flex; align-items: flex-start; gap: 7px; padding: 5px 2px; font-size: 12px; }
+.tool-picker-option input { width: auto; flex-shrink: 0; margin-top: 3px; }
+.permission-picker-options { border: 0; padding: 0; margin: 0; min-width: 0; }
+.permission-picker-options .hint { display: block; }
+.turn-tools-button { font-size: 11px; }
+
+.token-meters { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 10px; line-height: 1.6; color: var(--muted); margin-bottom: 7px; font-variant-numeric: tabular-nums; }
+#contextUsage { flex-shrink: 0; white-space: nowrap; }
+#usage { margin-left: auto; text-align: right; }
+#composer { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--vscode-input-background); }
+#prompt { background: transparent; border: 0; border-radius: 0; max-height: 220px; min-height: 65px; padding: 10px; }
+#prompt:focus-visible { outline-offset: -2px; }
+.composer-actions { padding: 4px 6px 7px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.composer-actions > div { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.composer-actions .send-actions { flex-wrap: nowrap; margin-left: auto; }
+.send-actions button { white-space: nowrap; }
+.attachments { display: flex; flex-wrap: wrap; gap: 6px; }
+.attachment { position: relative; margin-bottom: 7px; }
+.attachment img { width: 53px; height: 53px; object-fit: cover; border-radius: 5px; border: 1px solid var(--line); }
+.attachment button { position: absolute; right: -4px; top: -4px; padding: 0; width: 18px; height: 18px; background: var(--vscode-editor-background); border: 1px solid var(--line); border-radius: 50%; }
+/* History keeps its disclosure visible while its contents scroll above the conversation. */
+#history { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; max-height: min(35vh, 320px); border-bottom: 1px solid var(--line); }
+/* Both pane headers remain accessible while their independently controlled contents are hidden. */
+.pane-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; padding: 5px 12px; flex-shrink: 0; }
+.pane-heading h2 { flex: 1; font-size: 12px; }
+.pane-toggle { display: flex; align-items: center; gap: 6px; width: 100%; font-weight: 600; padding: 4px 0; }
+.pane-chevron { display: inline-block; font-size: 18px; line-height: 1; }
+.pane-toggle[aria-expanded="true"] .pane-chevron { transform: rotate(90deg); }
+#historyContent { min-height: 0; overflow-y: auto; padding: 8px 12px 12px; }
+#historyContent h2 { font-size: 12px; }
+#settings { flex: 1; min-height: 0; padding: 16px 12px; overflow-y: auto; }
+.section-heading { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 12px; }
+#historySearch { margin-bottom: 12px; }
+.session-row { display: flex; align-items: center; gap: 5px; margin: 2px 0; border-radius: 6px; }
+.session-row.active { background: var(--vscode-list-activeSelectionBackground); color: var(--vscode-list-activeSelectionForeground); }
+.session-row > button:first-child { flex: 1; min-width: 0; text-align: left; padding: 4px 8px; }
+.session-title { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.session-activity { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-top: 4px; font-size: 10px; opacity: .7; }
+.session-elapsed { flex-shrink: 0; padding: 4px 6px; font-size: 12px; font-variant-numeric: tabular-nums; }
+#runningChats { margin-bottom: 12px; }
+#settingsForm { display: grid; gap: 11px; }
+#settingsForm label:not(.checkbox):not(.sr-only) { display: grid; gap: 6px; font-size: 12px; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.checkbox { display: flex; gap: 7px; align-items: center; font-size: 12px; }
+.checkbox input { width: auto; }
+.key-row { display: flex; align-items: center; justify-content: space-between; font-size: 11px; gap: 8px; }
+#mcpServers { font-family: var(--vscode-editor-font-family, monospace); font-size: 11px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
+@media (max-width: 340px) { .form-grid { grid-template-columns: 1fr; } }
+@media (min-width: 700px) { #chat, #composerArea, #settings, #historyContent, .pane-heading { padding-left: max(20px, calc((100% - 850px) / 2)); padding-right: max(20px, calc((100% - 850px) / 2)); } }
+/* Approvals remain visible independently of the tool detail disclosures. */
+.permission-toolbar, .approval-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+#permissionDiagnostic {
+  flex-shrink: 0;
+  padding: 8px 12px;
+}
+
+.approval-card {
+  border: 1px solid var(--vscode-focusBorder);
+  border-radius: 8px;
+  padding: 12px;
+  margin: 12px 0;
+  background: var(--vscode-editor-background);
+  overflow-wrap: anywhere;
+}
+
+.approval-card pre, #permissionSources {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#permissionMode[data-mode="always"] {
+  border-color: var(--vscode-editorWarning-foreground);
+  color: var(--vscode-editorWarning-foreground);
+}
+
+.review-assessment { margin: 8px 0; overflow-wrap: anywhere; }
+
+/* Composer controls wrap in narrow sidebars while retaining readable model names. */
+.model-selectors, .profile-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.model-selectors select { width: auto; max-width: 180px; min-width: 0; }
+.composer-actions { flex-wrap: wrap; }
+.profile-actions label { flex: 1; min-width: 100px; }

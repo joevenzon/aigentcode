@@ -1,0 +1,17 @@
+.vscode/**
+src/**
+test/**
+node_modules/**
+out/**
+*.vsix
+esbuild.mjs
+tsconfig.json
+package-lock.json
+dist/*.map
+.gitignore
+.npm-cache/**
+.test-out/**
+media/app.js
+media/markdown.js
+file-interface-mcp/**
+.aigentcode/**

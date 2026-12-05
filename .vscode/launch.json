@@ -1,0 +1,12 @@
+{
+  "version": "0.2.0",
+  "configurations": [{
+    "name": "Run Aigent Chat", "type": "extensionHost", "request": "launch",
+    "args": ["--extensionDevelopmentPath=${workspaceFolder}"],
+    "outFiles": ["${workspaceFolder}/dist/**/*.js"], "preLaunchTask": "npm: compile"
+  }, {
+    "name": "Bash terminal compatibility smoke", "type": "extensionHost", "request": "launch",
+    "args": ["--extensionDevelopmentPath=${workspaceFolder}", "--extensionTestsPath=${workspaceFolder}/.test-out/vscode-terminal-smoke.cjs"],
+    "outFiles": ["${workspaceFolder}/dist/**/*.js"], "preLaunchTask": "npm: smoke:build"
+  }]
+}
