@@ -39,7 +39,7 @@ test('Extension coordinates settings, persisted chats, forks, concurrent streams
     ConfigurationTarget: { Global: 1, Workspace: 2, WorkspaceFolder: 3 },
     workspace: {
       get isTrusted() { return trusted; }, workspaceFolders: [{ uri: uri(directory) }],
-      registerTextDocumentContentProvider: (_scheme: string, provider: any) => { originalProvider = provider; return disposable(); },
+      registerTextDocumentContentProvider: (scheme: string, provider: any) => { if (scheme === 'aigent-original') originalProvider = provider; return disposable(); },
       getConfiguration: () => ({ get: (key: string, fallback: any) => config[key] ?? fallback,
         inspect: (key: string) => ({ defaultValue: contributions[`aigent.${key}`]?.default,
           ...(key === 'permission' && invalidPolicy ? { globalValue: 'invalid' } : {}),
@@ -480,6 +480,13 @@ test('Extension coordinates settings, persisted chats, forks, concurrent streams
     await waitFor(() => messages.some(message => message.type === 'notice' && message.text.includes('before deleting')));
     receive!({ type: 'saveSettings', revision: 99, settings });
     await waitFor(() => messages.some(message => message.type === 'settingsSaveFailed' && message.revision === 99));
+
+    // Display preferences still save mid-run because they cannot change requests in flight.
+    receive!({ type: 'displayPreferences', preferences: { collapseDetailsOnComplete: true, expandDetails: true } });
+    await waitFor(() => config.collapseDetailsOnComplete === true && config.expandDetails === true);
+    receive!({ type: 'displayPreferences', preferences: { model: 'other' } });
+    await waitFor(() => messages.some(message => message.type === 'notice' && message.text.includes('Unknown display preference model')));
+    assert.notEqual(config.model, 'other');
 
     // Reopening a live checkpoint must reuse the in-memory session without marking it stopped.
     receive!({ type: 'openSession', id: chatA }); await waitFor(() => latestState().session.id === chatA);

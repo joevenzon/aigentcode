@@ -274,6 +274,24 @@ test('Other-workspace chats default to shown, validate booleans, and save both c
   assert.deepEqual(writes.filter(write => write.key === 'showOtherWorkspaceChats').map(write => write.value), [false, true]);
 });
 
+test('Display preferences save alone and reject other keys or non-booleans without writing', async () => {
+  const writes: Array<{ key: string; value: unknown }> = [];
+  const api = loadSettingsApi({
+    get: (_key: string, fallback: unknown) => fallback,
+    inspect: (key: string) => ({ defaultValue: contributions[`aigent.${key}`]?.default }),
+    update: async (key: string, value: unknown) => { writes.push({ key, value }); }
+  });
+  await api.saveDisplayPreferences({ expandDetails: true, collapseDetailsOnComplete: false, showOtherWorkspaceChats: false });
+  assert.deepEqual(writes, [{ key: 'expandDetails', value: true }, { key: 'collapseDetailsOnComplete', value: false },
+    { key: 'showOtherWorkspaceChats', value: false }]);
+
+  writes.length = 0;
+  for (const preferences of [{ expandDetails: true, model: 'other' }, { expandDetails: 'true' }, null, []]) {
+    await assert.rejects(api.saveDisplayPreferences(preferences));
+  }
+  assert.deepEqual(writes, []);
+});
+
 test('Save errors explain a stale workbench registry while preserving unrelated failures', async () => {
   const stale = new Error('Unable to write to User Settings because aigent.permission is not a registered configuration.');
   const unrelated = new Error('Settings file is read only.');

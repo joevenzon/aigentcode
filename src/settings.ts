@@ -102,10 +102,39 @@ export function validateSettings(raw: unknown, validatePolicy = true): Settings 
     ...reviewer, maxContextTokens, collapseDetailsOnComplete, showOtherWorkspaceChats, permission, permissionMode: settings.permissionMode ?? 'normal',
     mcpServers: normalizeServers(settings.mcpServers) } as unknown as Settings;
 }
+/** Validates the full settings form and writes it; callers must ensure no chat is running. */
 export async function saveSettings(raw: unknown): Promise<void> {
-  const settings = validateSettings(raw);
+  await writeSettings(Object.entries(validateSettings(raw)));
+}
+
+/** Display preferences that only change how the webview renders chats, so they can be saved while chats run. */
+export const DISPLAY_PREFERENCES = ['expandDetails', 'collapseDetailsOnComplete', 'showOtherWorkspaceChats'] as const;
+
+/**
+ * Saves only the display preferences, leaving every other setting untouched. Callers use this while
+ * generation is running, when a full settings save is refused. Throws if any value is not a boolean
+ * or if an unknown key is present, without writing anything.
+ */
+export async function saveDisplayPreferences(raw: unknown): Promise<void> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('Invalid display preferences.');
+  const entries = Object.entries(raw as Record<string, unknown>);
+
+  // Validate the whole update before writing so a bad field cannot leave a partial save.
+  for (const [key, value] of entries) {
+    if (!(DISPLAY_PREFERENCES as readonly string[]).includes(key)) throw new Error(`Unknown display preference ${key}.`);
+    if (typeof value !== 'boolean') throw new Error(`Invalid ${key}.`);
+  }
+
+  await writeSettings(entries);
+}
+
+/**
+ * Writes already-validated settings entries, keeping each key at the scope that currently defines it
+ * (user-only keys always go to user settings). Throws a registration error before writing anything
+ * when the window has not registered one of the keys.
+ */
+async function writeSettings(entries: [string, unknown][]): Promise<void> {
   const config = vscode.workspace.getConfiguration('aigent', vscode.workspace.workspaceFolders?.[0]?.uri);
-  const entries = Object.entries(settings);
 
   // A window can still have the previous manifest registered after a VSIX upgrade.
   // Every setting we contribute has an explicit default (including nullable ones),

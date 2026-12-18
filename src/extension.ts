@@ -6,20 +6,21 @@ import { ApiClient } from './api';
 import { newTurn, runAgent } from './agent';
 import { validateImages } from './images';
 import { McpRegistry, validateServers } from './mcp';
-import { DEFAULTS, readAuthorizationState, readBashAvailability, readReviewerSettings, readSettings, savePermissionMode, saveSettings, validateSettings, workspaceContext } from './settings';
+import { DEFAULTS, readAuthorizationState, readBashAvailability, readReviewerSettings, readSettings, saveDisplayPreferences, savePermissionMode, saveSettings, DISPLAY_PREFERENCES, validateSettings, workspaceContext } from './settings';
 import { ApprovalManager, redactArguments } from './approvals';
 import { createSession, forkSession, sameWorkspace, SessionStore, SessionSummary, sessionWorkspace } from './store';
 import { errorText, JsonRecord, Session, sessionUsage, ToolOption } from './types';
 import { safeLinkUrl } from './links';
 import { openFileReference } from './open-file';
 import { reviewerApiKey, reviewTool } from './reviewer';
-import { BuiltinToolRegistry } from './builtin-tools';
+import { BASH_DEFINITION, BuiltinToolRegistry } from './builtin-tools';
 import { FILE_TOOL_DEFINITIONS, FileToolRegistry } from './file-tools/registry';
 import { CompositeToolRegistry, SelectedToolRegistry, validateToolSelection } from './tools';
 import { TerminalAdapter, TerminalSessions } from './terminal-sessions';
 import { readWorkspaceInstructions } from './instructions';
 import { FileChanges, type FileChange } from './file-changes';
 import { profileSecretKey, selectedProfile, settingsForChat, turnModelConfig, validateProfiles } from './profiles';
+import { renderRequestPreview } from './request-preview';
 
 const API_KEY = 'aigent.apiKey';
 const REVIEWER_API_KEY = 'aigent.reviewerApiKey';
@@ -79,6 +80,8 @@ class ChatProvider implements vscode.WebviewViewProvider, vscode.Disposable {
   private terminals: TerminalSessions;
   private notifiedApprovals = new Set<string>();
   private originalDocuments = new Map<string, () => Promise<string>>();
+  private requestPreviews = new Map<string, string>();
+  private requestPreviewCount = 0;
   constructor(private context: vscode.ExtensionContext) {
     // A content provider keeps saved originals read-only in native VS Code diff editors.
     context.subscriptions.push(vscode.workspace.registerTextDocumentContentProvider('aigent-original', {
@@ -86,6 +89,15 @@ class ChatProvider implements vscode.WebviewViewProvider, vscode.Disposable {
         const read = this.originalDocuments.get(uri.toString());
         if (!read) throw new Error('This chat original is no longer available.');
         return read();
+      }
+    }));
+
+    // Request previews are read-only snapshots; each opening gets a fresh URI so stale text is never reused.
+    context.subscriptions.push(vscode.workspace.registerTextDocumentContentProvider('aigent-request', {
+      provideTextDocumentContent: uri => {
+        const text = this.requestPreviews.get(uri.toString());
+        if (text === undefined) throw new Error('This request preview is no longer available.');
+        return text;
       }
     }));
     this.approvals = new ApprovalManager(readAuthorizationState, cards => {
@@ -235,6 +247,27 @@ class ChatProvider implements vscode.WebviewViewProvider, vscode.Disposable {
       `${target.name} (Chat original ↔ Current)`, { preview: true });
   }
 
+  /**
+   * Opens a read-only editor showing the recreated model request for one user message, including the
+   * system prompt, workspace instructions, history, and tool definitions. Keeps the last 20 previews.
+   */
+  private async openRequestPreview(chatId: string, turnId: unknown): Promise<void> {
+    const chat = this.chats.get(chatId);
+    if (!chat) throw new Error('Chat is no longer open.');
+    if (typeof turnId !== 'string') throw new Error('Select a message to preview.');
+    const text = renderRequestPreview(chat.session, turnId, readSettings(),
+      [BASH_DEFINITION, ...FILE_TOOL_DEFINITIONS]);
+
+    // Register the snapshot under a unique URI and drop the oldest snapshots beyond the limit.
+    const uri = vscode.Uri.from({ scheme: 'aigent-request', path: `/${chatId}/${turnId}/request.jsonc`,
+      query: String(++this.requestPreviewCount) });
+    this.requestPreviews.set(uri.toString(), text);
+    for (const key of [...this.requestPreviews.keys()].slice(0, -20)) this.requestPreviews.delete(key);
+
+    const document = await vscode.workspace.openTextDocument(uri);
+    await vscode.window.showTextDocument(document, { preview: true });
+  }
+
   /** Serializes short user actions while agent runs continue independently. */
   private enqueue(action: () => Promise<void>): Promise<void> {
     if (this.closing) return Promise.resolve();
@@ -318,7 +351,7 @@ class ChatProvider implements vscode.WebviewViewProvider, vscode.Disposable {
   private post(message: JsonRecord): void { void this.view?.webview.postMessage(message); }
   configurationChanged(event?: vscode.ConfigurationChangeEvent): void {
     // Updating the default mode or display preferences cannot revoke chats' grants, reviews, or shells.
-    const preserving = ['permissionMode', 'expandDetails', 'collapseDetailsOnComplete', 'showOtherWorkspaceChats'];
+    const preserving: string[] = ['permissionMode', ...DISPLAY_PREFERENCES];
     const onlyPreserving = event !== undefined && preserving.some(key => event.affectsConfiguration(`aigent.${key}`))
       && !Object.keys(DEFAULTS).some(key => !preserving.includes(key) && event.affectsConfiguration(`aigent.${key}`))
       && !event.affectsConfiguration('aigent.bash') && !event.affectsConfiguration('terminal.integrated');
@@ -606,10 +639,21 @@ class ChatProvider implements vscode.WebviewViewProvider, vscode.Disposable {
       await this.openFileDiff(chatId, message.id);
       return;
     }
+    if (message.type === 'viewRequest') {
+      if (Object.keys(message).some(key => !['type', 'sessionId', 'turnId'].includes(key))) return;
+      await this.openRequestPreview(chatId, message.turnId);
+      return;
+    }
     if (message.type === 'openLink') {
       const url = safeLinkUrl(message.url);
       if (!url) throw new Error('Only HTTP, HTTPS, and email links can be opened.');
       await vscode.env.openExternal(vscode.Uri.parse(url));
+      return;
+    }
+    // Display preferences only affect rendering, so they save even while chats are running.
+    if (message.type === 'displayPreferences') {
+      await this.enqueue(() => saveDisplayPreferences(message.preferences));
+      await this.sendState();
       return;
     }
     if (message.type === 'saveSettings') {

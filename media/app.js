@@ -21,6 +21,7 @@ import { safeLinkUrl } from '../src/links';
   const toolCatalogs = new Map();
   const detailOpen = new Map(), turnNodes = new Map();
   const collapsedOnComplete = new Set();
+  const DISPLAY_PREFERENCES = ['expandDetails', 'collapseDetailsOnComplete', 'showOtherWorkspaceChats'];
   let timer, approvalCards = [], noticeSource;
   const liveTimers = new Map();
   $('prompt').value = saved.draft || '';
@@ -435,12 +436,17 @@ import { safeLinkUrl } from '../src/links';
     section.dataset.turnId = turn.id; user.setAttribute('aria-label', 'User message');
     fork.type = 'button'; fork.disabled = state.running; fork.title = 'Create a new chat with history before this message, then edit and resend it.';
     fork.addEventListener('click', () => postChat('fork', { turnId: turn.id }));
+
+    // Request previews are read-only, so they stay available while the chat runs.
+    const request = el('button', 'quiet view-request-button', 'View request');
+    request.type = 'button'; request.title = 'Open the full request sent to the model for this message, including system prompt, workspace instructions, history, and tools.';
+    request.addEventListener('click', () => postChat('viewRequest', { turnId: turn.id }));
     const tools = el('button', 'quiet turn-tools-button', toolSelectionLabel(turn.enabledTools));
     tools.type = 'button'; tools.setAttribute('aria-controls', 'toolPicker'); tools.setAttribute('aria-expanded', 'false');
     tools.addEventListener('click', () => openToolPicker(state.session.turns.find(item => item.id === turn.id), tools));
     user.append(fileTextElement(turn.text, 'div', 'message-text'));
     if (turn.images.length) user.append(gallery(turn.images));
-    footer.append(fork, tools, messageTime(turn.createdAt)); userGroup.append(user, footer);
+    footer.append(fork, request, tools, messageTime(turn.createdAt)); userGroup.append(user, footer);
     const assistant = el('div', 'assistant-message'), assistantFooter = el('div', 'message-footer'), parts = el('div', 'assistant-parts');
     assistant.setAttribute('aria-label', 'Assistant message'); renderParts(turn, parts);
     assistantFooter.append(assistantTime(turn));
@@ -513,7 +519,10 @@ import { safeLinkUrl } from '../src/links';
     for (const id of ['newButton', 'renameButton']) $(id).disabled = submitting || settingsSaving;
     const anyRunning = state?.anyRunning ?? state?.running;
     for (const id of ['keyButton', 'secretButton', 'reviewerKeyButton']) $(id).disabled = anyRunning || submitting || settingsSaving;
-    document.querySelectorAll('#settingsForm input, #settingsForm select, #settingsForm textarea').forEach(field => { field.disabled = anyRunning || submitting; });
+    // Display preferences stay editable during generation because they never affect running requests.
+    document.querySelectorAll('#settingsForm input, #settingsForm select, #settingsForm textarea').forEach(field => {
+      field.disabled = !DISPLAY_PREFERENCES.includes(field.name) && (anyRunning || submitting);
+    });
     for (const id of ['addProfile', 'removeProfile']) $(id).disabled = anyRunning || submitting || settingsSaving || (id === 'removeProfile' && profileDrafts.length < 2);
     for (const id of ['modelSelector', 'effortSelector']) $(id).disabled = !!(generationBusy || settingsSaving || selectionPending);
     $('prompt').disabled = busy; $('imageFiles').disabled = busy;
@@ -939,6 +948,17 @@ import { safeLinkUrl } from '../src/links';
   $('effortSelector').addEventListener('change', () => {
     selectionPending = true; renderRunning(); postChat('modelSelection', { profileId: activeProfile().id, effort: $('effortSelector').value });
   });
+  // Display preferences save on their own so a run, or an invalid edit elsewhere in the form, cannot block them.
+  for (const name of DISPLAY_PREFERENCES) {
+    const field = $('settingsForm').elements.namedItem(name);
+    const savePreference = event => {
+      event.stopPropagation();
+      if (event.type !== 'change' || !state) return;
+      post('displayPreferences', { preferences: { [name]: field.checked } });
+    };
+    field.addEventListener('input', savePreference);
+    field.addEventListener('change', savePreference);
+  }
   $('settingsForm').addEventListener('input', saveSettingsForm);
   $('settingsForm').addEventListener('change', saveSettingsForm);
   $('settingsForm').addEventListener('submit', event => { event.preventDefault(); saveSettingsForm(); });

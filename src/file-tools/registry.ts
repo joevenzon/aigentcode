@@ -35,9 +35,10 @@ export const FILE_TOOL_DEFINITIONS: ToolDefinition[] = [
     glob: { type: 'string', minLength: 1 }, ignoreCase: { type: 'boolean', default: false }, literal: { type: 'boolean', default: false },
     context: { type: 'integer', minimum: 0, maximum: 1000, default: 0 }, limit: { type: 'integer', minimum: 1, default: 100 }
   }, required: ['pattern'], additionalProperties: false } },
-  { name: 'find', description: 'List regular files matching a glob under a workspace folder, in deterministic path order.', parameters: { type: 'object', properties: {
+  { name: 'find', description: 'List regular files matching a glob under a workspace folder, in deterministic path order. Honors .gitignore unless includeIgnored is true, and skips .git metadata.', parameters: { type: 'object', properties: {
     pattern: { type: 'string', minLength: 1, description: 'Glob; without / matches filenames at any depth.' }, path: { type: 'string', minLength: 1 },
-    limit: { type: 'integer', minimum: 1, default: 1000 }
+    limit: { type: 'integer', minimum: 1, default: 1000 },
+    includeIgnored: { type: 'boolean', default: false, description: 'Also list files excluded by .gitignore.' }
   }, required: ['pattern'], additionalProperties: false } },
   { name: 'ls', description: 'List immediate entries in a workspace folder.', parameters: { type: 'object', properties: {
     path: { type: 'string', minLength: 1 }, limit: { type: 'integer', minimum: 1, default: 500 }

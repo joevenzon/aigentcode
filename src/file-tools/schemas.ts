@@ -69,6 +69,10 @@ export const schemas = {
       .describe("Glob; without '/' matches filenames at any depth, otherwise relative paths."),
     path: optionalPath,
     limit: positiveInteger.default(1_000).describe("Maximum regular files to return."),
+    includeIgnored: z
+      .boolean()
+      .default(false)
+      .describe("Also list files excluded by .gitignore; .git metadata stays excluded."),
   }),
   ls: z.strictObject({
     path: optionalPath,

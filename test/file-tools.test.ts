@@ -191,6 +191,27 @@ test('Built-in grep honors ignores, skips binary files, and terminates a running
   assert.equal((active as unknown as { children: Set<unknown> }).children.size, 0);
 });
 
+test('Built-in find honors ignores by default, lists them on request, and never lists .git metadata', async t => {
+  const f = await fixture(t);
+  await writeFile(join(f.base, '.gitignore'), 'build/\n*.log\n');
+  await mkdir(join(f.base, 'build')); await mkdir(join(f.base, '.git'));
+  await writeFile(join(f.base, 'visible.txt'), '');
+  await writeFile(join(f.base, 'hidden.log'), '');
+  await writeFile(join(f.base, 'build', 'output.txt'), '');
+  await writeFile(join(f.base, '.git', 'config'), '');
+
+  // Default listing omits ignored files and folders.
+  const visible = (await f.call('find', { pattern: '*' })).text;
+  assert.match(visible, /visible\.txt/);
+  assert.doesNotMatch(visible, /hidden\.log|build\/output\.txt|\.git\/config/);
+
+  // Opting in reveals ignored files, but .git metadata stays excluded.
+  const all = (await f.call('find', { pattern: '*', includeIgnored: true })).text;
+  assert.match(all, /hidden\.log/);
+  assert.match(all, /build\/output\.txt/);
+  assert.doesNotMatch(all, /\.git\/config/);
+});
+
 test('Read-only file tools skip default asks in every mode while writes and specific asks still prompt', async t => {
   for (const policy of ['ask', { '*': 'ask' }]) {
     const f = await fixture(t, policy);

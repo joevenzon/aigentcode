@@ -435,6 +435,25 @@ function view(clock?: { now: number }, saved: any = {}) {
     advance(ms: number) { if (clock) clock.now += ms; [...intervals.values()].forEach(callback => callback()); } };
 }
 
+test('Display preferences stay editable and save separately while chats run', () => {
+  const { dom, send, state, get, messages } = view();
+  const form = dom.window.document.getElementById('settingsForm') as HTMLFormElement;
+  const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
+  try {
+    send({ ...state, running: true, anyRunning: true }); get('settingsButton').click();
+    assert.equal(field('model').disabled, true);
+    for (const name of ['expandDetails', 'collapseDetailsOnComplete', 'showOtherWorkspaceChats']) assert.equal(field(name).disabled, false);
+
+    // Toggling a preference sends only that preference, never a full settings save.
+    const count = messages.length;
+    field('collapseDetailsOnComplete').checked = true;
+    field('collapseDetailsOnComplete').dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    field('collapseDetailsOnComplete').dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+    assert.deepEqual(messages.slice(count).map(message => ({ ...message, preferences: { ...message.preferences } })),
+      [{ type: 'displayPreferences', preferences: { collapseDetailsOnComplete: true } }]);
+  } finally { dom.window.close(); }
+});
+
 test('History collapses independently, restores its preference, and keeps background activity visible', () => {
   const { dom, send, state, get, stored } = view();
   let restored: ReturnType<typeof view> | undefined;
@@ -879,6 +898,8 @@ test('Webview submits chats, handles stop, and forks selected user messages into
     send({ ...state, running: true }); (get('stopButton') as HTMLButtonElement).click(); assert.equal(messages.at(-1).type, 'stop');
     send({ ...state, running: false }); (dom.window.document.querySelector('.fork-button') as HTMLButtonElement).click();
     assert.equal(messages.at(-1).type, 'fork'); assert.equal(messages.at(-1).turnId, 'turn1');
+    (dom.window.document.querySelector('.view-request-button') as HTMLButtonElement).click();
+    assert.equal(messages.at(-1).type, 'viewRequest'); assert.equal(messages.at(-1).turnId, 'turn1');
     send({ type: 'draft', text: 'Edit me', images: [{ id: 'i', name: 'pixel', dataUrl: png }] });
     assert.equal((get('prompt') as HTMLTextAreaElement).value, 'Edit me'); assert.equal(get('attachments').children.length, 1);
   } finally { dom.window.close(); }
@@ -927,15 +948,13 @@ test('Webview settings automatically save nullable fields and MCP configuration;
     const collapseField = dom.window.document.querySelector<HTMLInputElement>('[name="collapseDetailsOnComplete"]')!;
     collapseField.checked = true;
     collapseField.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
-    assert.equal(messages.at(-1).settings.collapseDetailsOnComplete, true);
-    send({ type: 'settingsSaved', revision: messages.at(-1).revision });
+    assert.deepEqual({ ...messages.at(-1).preferences }, { collapseDetailsOnComplete: true });
 
     const otherWorkspacesField = dom.window.document.querySelector<HTMLInputElement>('[name="showOtherWorkspaceChats"]')!;
     assert.equal(otherWorkspacesField.checked, true);
     otherWorkspacesField.checked = false;
     otherWorkspacesField.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
-    assert.equal(messages.at(-1).settings.showOtherWorkspaceChats, false);
-    send({ type: 'settingsSaved', revision: messages.at(-1).revision });
+    assert.deepEqual({ ...messages.at(-1).preferences }, { showOtherWorkspaceChats: false });
 
     contextField.value = '';
     limitField.value = '0';

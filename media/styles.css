@@ -60,10 +60,11 @@ nav { display: flex; flex-shrink: 0; }
 .user-message { border: 0; border-radius: 8px; padding: 12px; background: var(--vscode-editor-background); }
 .message-footer { display: flex; gap: 8px; align-items: center; min-height: 24px; margin-top: 6px; }
 .message-time { margin-left: auto; color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; opacity: 0; pointer-events: none; }
-.fork-button { opacity: 0; pointer-events: none; }
+.fork-button, .view-request-button { opacity: 0; pointer-events: none; }
 .user-message-group:hover .message-time, .assistant-message:hover .message-time,
 .user-message-group:focus-within .message-time, .assistant-message:focus-within .message-time,
-.user-message-group:hover .fork-button, .user-message-group:focus-within .fork-button { opacity: 1; pointer-events: auto; }
+.user-message-group:hover .fork-button, .user-message-group:focus-within .fork-button,
+.user-message-group:hover .view-request-button, .user-message-group:focus-within .view-request-button { opacity: 1; pointer-events: auto; }
 .message-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }
 .assistant-message { padding: 0 3px; }
 .assistant-parts { display: grid; gap: 10px; }

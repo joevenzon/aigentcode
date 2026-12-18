@@ -110,6 +110,8 @@ export async function isSearchFileIgnored(
 /**
  * Yield validated regular files in deterministic path order. Discovery owns
  * ignore handling; ripgrep receives explicit files and no ambient config.
+ * Nested `.git` metadata directories are always skipped; `gitignore` also
+ * applies `.gitignore` rules from the workspace root down to each file.
  */
 export async function* discover(
   files: FileSystem,
@@ -149,7 +151,7 @@ export async function* discover(
       checkCancelled(signal);
       // Saved chat originals must not appear as duplicate workspace search results.
       if (entry.name.toLowerCase() === '.aigentcode') continue;
-      if (options.gitignore && isGitMetadata(entry.name)) continue;
+      if (isGitMetadata(entry.name)) continue;
       if (entry.isSymbolicLink() || (!entry.isFile() && !entry.isDirectory())) continue;
 
       const absolute = path.join(directory, entry.name);
