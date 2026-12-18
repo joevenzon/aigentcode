@@ -29,19 +29,63 @@ npm run package
 
 The extension itself runs on VS Code 1.99 or newer, including remote extension hosts. Model requests and local MCP processes run on the extension host, so `localhost` refers to that host.
 
-### Increment the extension version
+### Release a new version
 
-From the project root, run:
+Releases are published on GitHub. Each one has a `v<version>` tag and the matching VSIX attached. The release commands use the [GitHub CLI](https://cli.github.com/) (`gh`), signed in with `gh auth login`.
+
+#### Short version
 
 ```sh
-npm version patch --no-git-tag-version
+git add -A
+git commit -m "Describe the change"
 npm test
+npm version patch
 npm run package
+git push --follow-tags
+v=$(node -p "require('./package.json').version")
+gh release create "v$v" "aigent-chat-$v.vsix" --generate-notes
 ```
 
-`npm version patch` increments the patch number (for example, `0.1.6` becomes `0.1.7`) and updates both `package.json` and `package-lock.json`. Use `minor` or `major` instead of `patch` to increment those parts, or supply an explicit version such as `npm version 0.2.0 --no-git-tag-version`. The `--no-git-tag-version` flag skips creating a Git commit or tag and also works without a Git repository.
+These commands use POSIX shell syntax (Git Bash, macOS or Linux). In PowerShell, set the version with `$v = node -p "require('./package.json').version"`.
 
-`npm run package` runs the type check and build, then creates `aigent-chat-<version>.vsix` using the version in the root `package.json`. Packaging supports private SVN checkouts: it allows a missing repository URL and leaves relative Markdown links unchanged. Install the new VSIX in VS Code and reload if prompted; the installed version appears in Aigent's Settings page.
+#### Step by step
+
+1. **Commit your work.** Commit everything that belongs in the release with `git add` and `git commit`. You can push to `main` directly or merge a pull request first. `npm version` refuses to run if the working tree has uncommitted changes.
+
+2. **Test, then increment the version.**
+
+   ```sh
+   npm test
+   npm version patch
+   ```
+
+   `npm version patch` increments the patch number (for example, `0.1.25` becomes `0.1.26`) and updates `package.json` and `package-lock.json`. It also commits those files with the new version as the message and creates an annotated tag such as `v0.1.26`. Use `minor` or `major` instead of `patch` to increment those parts, or give an explicit version such as `npm version 0.2.0`.
+
+3. **Build the VSIX.**
+
+   ```sh
+   npm run package
+   ```
+
+   This runs the type check and build, then creates `aigent-chat-<version>.vsix` using the version in the root `package.json`. VSIX files are listed in `.gitignore`, so they are not committed. Packaging allows a missing repository URL and leaves relative Markdown links unchanged.
+
+4. **Push the commits and the tag.**
+
+   ```sh
+   git push --follow-tags
+   ```
+
+   This pushes `main` and the annotated tags that point to the pushed commits, including the new version tag.
+
+5. **Create the GitHub release.**
+
+   ```sh
+   gh release create v0.1.26 aigent-chat-0.1.26.vsix --generate-notes
+   ```
+
+   This creates a release for the tag and attaches the VSIX. `--generate-notes` writes release notes from the commits since the previous release. To write your own notes, use `--notes "..."` or `--notes-file <file>` instead.
+
+To install a release, download its VSIX from the repository's **Releases** page. In VS Code, run **Extensions: Install from VSIX...** and reload if prompted. The installed version appears in Aigent's Settings page.
 
 ## Project instructions
 
