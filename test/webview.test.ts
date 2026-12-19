@@ -22,12 +22,14 @@ test('Composer model and effort selectors use chat choices, await acknowledgemen
     assert.equal(model.querySelector('img'), null);
     assert.equal(model.title, 'Model profile for this chat: First');
     assert.equal(effort.title, 'Reasoning effort for this chat: None');
+    assert.equal(get('modelCaption').textContent, 'First'); assert.equal(get('effortCaption').textContent, 'None');
 
     model.value = 'second'; model.dispatchEvent(new dom.window.Event('change'));
     assert.deepEqual({ ...messages.at(-1) }, { type: 'modelSelection', sessionId: 'session1', profileId: 'second' });
     assert.equal((get('sendButton') as HTMLButtonElement).disabled, true);
     send({ ...configured, activeProfileId: 'second', activeEffort: 'max' });
     assert.equal(model.value, 'second'); assert.equal(effort.value, 'max');
+    assert.equal(get('modelCaption').textContent, '<img src=x>'); assert.equal(get('modelCaption').querySelector('img'), null);
     assert.deepEqual(Array.from(effort.options, option => option.value), ['off', 'medium', 'max']);
     effort.value = 'off'; effort.dispatchEvent(new dom.window.Event('change'));
     assert.deepEqual({ ...messages.at(-1) }, { type: 'modelSelection', sessionId: 'session1', profileId: 'second', effort: 'off' });

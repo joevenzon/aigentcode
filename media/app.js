@@ -647,9 +647,12 @@ import { safeLinkUrl } from '../src/links';
     const effort = state.activeEffort ?? state.session.reasoningEfforts?.[profile.id] ?? profile.reasoningEffort;
     selectOptions($('effortSelector'), ['off', ...profile.supportedReasoningEfforts].map(value => [value, effortLabel(value)]), effort);
 
-    // Captions stay fixed, so tooltips carry the current choices.
+    // Captions show the current choices; tooltips name what each choice controls.
+    const effortName = effortLabel($('effortSelector').value);
+    $('modelCaption').textContent = profile.name;
+    $('effortCaption').textContent = effortName;
     $('modelSelector').title = `Model profile for this chat: ${profile.name}`;
-    $('effortSelector').title = `Reasoning effort for this chat: ${effortLabel($('effortSelector').value)}`;
+    $('effortSelector').title = `Reasoning effort for this chat: ${effortName}`;
     $('effortSelector').hidden = $('effortControl').hidden = !profile.supportedReasoningEfforts.length;
   }
 

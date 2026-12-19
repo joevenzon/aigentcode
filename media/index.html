@@ -162,9 +162,9 @@
         <textarea id="prompt" rows="3" placeholder="Message your model…" spellcheck="true"></textarea>
         <div class="composer-actions">
           <div class="model-selectors"><button id="attachButton" type="button" class="quiet attach-button" title="Attach images" aria-label="Attach images">＋</button><button id="toolsButton" type="button" class="quiet" title="Tools for the next message: All" aria-controls="toolPicker" aria-expanded="false">Tools</button>
-            <!-- Native selects sit invisibly over short button-style captions; tooltips report the current choice. -->
-            <span class="composer-select quiet"><span aria-hidden="true">Model</span><label class="sr-only" for="modelSelector">Model profile for this chat</label><select id="modelSelector" title="Model profile for this chat"></select></span>
-            <span id="effortControl" class="composer-select quiet"><span aria-hidden="true">Reasoning</span><label class="sr-only" for="effortSelector">Reasoning effort for this chat</label><select id="effortSelector" title="Reasoning effort for this chat"></select></span>
+            <!-- Native selects sit invisibly over button-style captions that show the current choice. -->
+            <span class="composer-select quiet"><span id="modelCaption" aria-hidden="true">Model</span><label class="sr-only" for="modelSelector">Model profile for this chat</label><select id="modelSelector" title="Model profile for this chat"></select></span>
+            <span id="effortControl" class="composer-select quiet"><span id="effortCaption" aria-hidden="true">Reasoning</span><label class="sr-only" for="effortSelector">Reasoning effort for this chat</label><select id="effortSelector" title="Reasoning effort for this chat"></select></span>
           </div>
           <div class="send-actions">
             <button id="permissionMode" type="button" class="quiet" title="Approval mode for this chat: Normal" aria-controls="permissionPicker" aria-expanded="false">Approval</button>

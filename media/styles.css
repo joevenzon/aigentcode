@@ -218,6 +218,11 @@ details.part-details { border: 0; border-radius: 0; min-width: 0; }
   color: var(--vscode-editorWarning-foreground);
 }
 
+#permissionMode[data-mode="auto"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 .review-assessment { margin: 8px 0; overflow-wrap: anywhere; }
 
 /* Composer controls share one compact caption style and wrap in narrow sidebars. */
@@ -235,8 +240,8 @@ details.part-details { border: 0; border-radius: 0; min-width: 0; }
 .composer-select:has(select:disabled) { opacity: .45; cursor: default; background: transparent; }
 .composer-select:has(select:disabled) select { cursor: default; }
 
-/* Restricted tool selections and non-default approval modes get a small marker beside their caption. */
-#toolsButton[data-state="some"]::after, #toolsButton[data-state="off"]::after, #permissionMode[data-mode="auto"]::after {
+/* Restricted tool selections get a small marker beside their caption. */
+#toolsButton[data-state="some"]::after, #toolsButton[data-state="off"]::after {
   content: ''; display: inline-block; width: 5px; height: 5px; margin-left: 4px; vertical-align: 2px; border-radius: 50%; background: var(--accent);
 }
 #toolsButton[data-state="off"]::after { background: var(--muted); }
