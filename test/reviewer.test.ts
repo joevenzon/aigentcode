@@ -49,6 +49,31 @@ test('Reviewer uses strict schema output in both formats, with exact context and
   }
 });
 
+test('Reviewer reasoning effort is sent in each format only when set', async () => {
+  for (const apiMode of ['responses', 'chatCompletions'] as const) {
+    for (const reasoningEffort of [undefined, '', '   ', ' high ']) {
+      await reviewTool({ ...settings, apiMode, reasoningEffort }, '', context, request, new AbortController().signal, async (_url, init) => {
+        const body = JSON.parse(init!.body as string);
+        const expected = reasoningEffort?.trim() || undefined;
+
+        // Blank effort omits both parameter shapes so the provider default applies.
+        if (apiMode === 'responses') {
+          assert.deepEqual(body.reasoning, expected && { effort: expected });
+          assert.equal(body.reasoning_effort, undefined);
+        } else {
+          assert.equal(body.reasoning_effort, expected);
+          assert.equal(body.reasoning, undefined);
+        }
+        return Response.json(responseBody(apiMode));
+      });
+    }
+  }
+
+  // A malformed effort fails closed before any request is sent.
+  const unused = async () => { assert.fail('An invalid effort must not be sent.'); return Response.json({}); };
+  await assert.rejects(reviewTool({ ...settings, reasoningEffort: 'two words' }, '', context, request, new AbortController().signal, unused), /invalid/);
+});
+
 test('Both reviewer API formats receive host-owned Bash execution context', async () => {
   const bash: ToolRequest = { ...request, serverId: '@builtin', toolName: 'bash', source: { kind: 'builtin', id: 'bash', context: {
     shellPath: '/bin/bash', shellType: 'bash', host: 'linux:ssh', initialDirectory: '/workspace', currentDirectory: '/workspace/src',

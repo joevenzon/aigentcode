@@ -1,4 +1,5 @@
 import { apiUrl } from './api';
+import { REASONING_EFFORT } from './profiles';
 import type { ToolRequest } from './approvals';
 import { readSse } from './sse';
 import type { JsonRecord, Settings, StreamProgress } from './types';
@@ -10,6 +11,8 @@ export interface ToolAssessment {
 export interface ToolReview { assessment?: ToolAssessment; error?: string }
 export interface ReviewerSettings {
   endpointUrl: string; apiMode: Settings['apiMode']; model: string; timeoutSeconds: number;
+  /** Effort name sent as-is; blank or absent omits reasoning parameters so the provider default applies. */
+  reasoningEffort?: string;
 }
 export type ToolReviewer = (request: ToolRequest, signal: AbortSignal,
   onProgress?: (progress: StreamProgress) => void) => Promise<ToolAssessment>;
@@ -110,6 +113,9 @@ export async function reviewTool(settings: ReviewerSettings, apiKey: string, con
   if (typeof settings.model !== 'string' || !settings.model.trim()) throw new Error('Configure a reviewer model in Settings to use Auto approval.');
   if (!['responses', 'chatCompletions'].includes(settings.apiMode) || !Number.isInteger(settings.timeoutSeconds)
     || settings.timeoutSeconds < 1 || settings.timeoutSeconds > 300) throw new Error('Reviewer configuration is invalid.');
+  const effort = settings.reasoningEffort ?? '';
+  if (typeof effort !== 'string' || (effort.trim() && !REASONING_EFFORT.test(effort.trim()))) throw new Error('Reviewer configuration is invalid.');
+
   const url = apiUrl(settings.endpointUrl, settings.apiMode);
   if (new URL(url).hostname === 'api.openai.com' && !apiKey) throw new Error('Set a reviewer API key in Settings.');
   const input = JSON.stringify({ ...context, tool: {
@@ -120,11 +126,17 @@ export async function reviewTool(settings: ReviewerSettings, apiKey: string, con
   // Never silently truncate intent or tool arguments into a misleading assessment.
   if (input.length > 200000) throw new Error('Reviewer context is too large; manual approval is required.');
   const format = { type: 'json_schema', name: 'tool_assessment', strict: true, schema: assessmentSchema };
+
+  // Each API format names the effort parameter differently; a blank effort sends neither.
+  const reasoningEffort = effort.trim();
   const body = settings.apiMode === 'responses'
-    ? { model: settings.model, stream: true, store: false, instructions, input, text: { format } }
+    ? { model: settings.model, stream: true, store: false, instructions, input, text: { format },
+      ...(reasoningEffort ? { reasoning: { effort: reasoningEffort } } : {}) }
     : { model: settings.model, stream: true, store: false,
       messages: [{ role: 'system', content: instructions }, { role: 'user', content: input }],
-      response_format: { type: 'json_schema', json_schema: { name: format.name, strict: true, schema: assessmentSchema } } };
+      response_format: { type: 'json_schema', json_schema: { name: format.name, strict: true, schema: assessmentSchema } },
+      ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}) };
+
   const boundedSignal = AbortSignal.any([signal, AbortSignal.timeout(settings.timeoutSeconds * 1000)]);
   const response = await fetcher(url, {
     method: 'POST', signal: boundedSignal, redirect: 'error',

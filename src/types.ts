@@ -83,7 +83,7 @@ export interface Settings {
   systemPrompt: string; mcpServers: McpServers;
   permission: Permission; permissionMode: PermissionMode;
   reviewerModel: string; reviewerEndpointUrl: string;
-  reviewerApiMode: 'inherit' | Settings['apiMode']; reviewerTimeoutSeconds: number;
+  reviewerApiMode: 'inherit' | Settings['apiMode']; reviewerReasoningEffort: string; reviewerTimeoutSeconds: number;
 }
 export interface ToolDefinition {
   name: string; description: string; parameters: JsonRecord;

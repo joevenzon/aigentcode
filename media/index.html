@@ -92,6 +92,7 @@
         <label>Reviewer model<input name="reviewerModel" type="text" placeholder="Use default profile model"></label>
         <label>Reviewer endpoint<input name="reviewerEndpointUrl" type="url" placeholder="Use default profile endpoint"></label>
         <label>Reviewer API format<select name="reviewerApiMode"><option value="inherit">Use default profile API format</option><option value="responses">Responses</option><option value="chatCompletions">Chat Completions</option></select></label>
+        <label>Reviewer reasoning effort<input name="reviewerReasoningEffort" type="text" spellcheck="false" autocomplete="off" placeholder="Use provider default"></label>
         <label>Reviewer timeout (seconds)<input name="reviewerTimeoutSeconds" type="number" min="1" max="300" required></label>
         <div class="key-row"><span id="reviewerKeyStatus" class="muted">No separate reviewer key</span><button id="reviewerKeyButton" type="button" class="secondary">Set reviewer API key</button></div>
         <p class="hint">Blank reviewer fields use the default profile, independently of this chat's selection. Without a separate key, the default profile key is reused only for the same endpoint. The reviewer model must support strict JSON Schema outputs.</p>

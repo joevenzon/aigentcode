@@ -25,7 +25,7 @@ test('Model profiles and the reviewer fallback use only the user catalog and sav
   });
   assert.deepEqual(api.readSettings().modelProfiles, [first, second]);
   assert.equal(api.readSettings().defaultProfileId, 'second');
-  assert.deepEqual(api.readReviewerSettings(), { model: 'second-model', endpointUrl: 'https://second.test/v1', apiMode: 'chatCompletions', timeoutSeconds: 30 });
+  assert.deepEqual(api.readReviewerSettings(), { model: 'second-model', endpointUrl: 'https://second.test/v1', apiMode: 'chatCompletions', reasoningEffort: '', timeoutSeconds: 30 });
   await api.saveSettings(api.readSettings());
   for (const key of ['modelProfiles', 'defaultProfileId']) {
     assert.equal(writes.find(write => write.key === key)!.target, 1);
@@ -148,6 +148,7 @@ test('Reviewer routing and defaults ignore project overrides and save only to us
     reviewerModel: { globalValue: 'trusted-reviewer', workspaceValue: 'project-reviewer' },
     reviewerEndpointUrl: { workspaceValue: 'https://project-reviewer.test/v1' },
     reviewerApiMode: { workspaceValue: 'responses' },
+    reviewerReasoningEffort: { globalValue: 'low', workspaceValue: 'xhigh' },
     reviewerTimeoutSeconds: { globalValue: 5, workspaceValue: 300 },
     permissionMode: { globalValue: 'auto', workspaceValue: 'always' }
   };
@@ -160,19 +161,19 @@ test('Reviewer routing and defaults ignore project overrides and save only to us
   assert.equal(api.readSettings().reviewerModel, 'trusted-reviewer');
   assert.equal(api.readSettings().reviewerEndpointUrl, '');
   assert.equal(api.readSettings().permissionMode, 'auto');
-  assert.deepEqual(api.readReviewerSettings(), { endpointUrl: 'https://user.test/v1', apiMode: 'chatCompletions', model: 'trusted-reviewer', timeoutSeconds: 5 });
+  assert.deepEqual(api.readReviewerSettings(), { endpointUrl: 'https://user.test/v1', apiMode: 'chatCompletions', model: 'trusted-reviewer', reasoningEffort: 'low', timeoutSeconds: 5 });
   inspected.reviewerEndpointUrl.globalValue = 'https://independent.test/v1';
   inspected.reviewerApiMode.globalValue = 'responses';
   assert.equal(api.readReviewerSettings().endpointUrl, 'https://independent.test/v1');
   assert.equal(api.readReviewerSettings().apiMode, 'responses');
-  const keys = ['reviewerModel', 'reviewerEndpointUrl', 'reviewerApiMode', 'reviewerTimeoutSeconds'];
+  const keys = ['reviewerModel', 'reviewerEndpointUrl', 'reviewerApiMode', 'reviewerReasoningEffort', 'reviewerTimeoutSeconds'];
   await api.saveSettings({ ...settings, permissionMode: 'auto' });
   for (const key of keys) {
     assert.equal(writes.find(write => write.key === key)!.target, 1);
     assert.equal(contributions[`aigent.${key}`].scope, 'application');
   }
   for (const key of Object.keys(inspected)) delete inspected[key].globalValue;
-  assert.deepEqual(api.readReviewerSettings(), { endpointUrl: 'https://api.openai.com/v1', apiMode: 'responses', model: 'gpt-4.1', timeoutSeconds: 30 });
+  assert.deepEqual(api.readReviewerSettings(), { endpointUrl: 'https://api.openai.com/v1', apiMode: 'responses', model: 'gpt-4.1', reasoningEffort: '', timeoutSeconds: 30 });
   assert.equal(api.readSettings().reviewerModel, '');
   assert.equal(api.readReviewerSettings().model, 'gpt-4.1');
   inspected.reviewerModel.globalValue = '   ';
@@ -180,10 +181,15 @@ test('Reviewer routing and defaults ignore project overrides and save only to us
   inspected.reviewerModel.globalValue = 'explicit-reviewer';
   assert.equal(api.readReviewerSettings().model, 'explicit-reviewer');
   for (const invalid of [{ reviewerTimeoutSeconds: 0 }, { reviewerTimeoutSeconds: 301 }, { reviewerTimeoutSeconds: '30' },
-    { reviewerApiMode: 'unknown' }, { reviewerEndpointUrl: 'file:///bad' }, { reviewerModel: false }]) {
+    { reviewerApiMode: 'unknown' }, { reviewerEndpointUrl: 'file:///bad' }, { reviewerModel: false },
+    { reviewerReasoningEffort: 'two words' }, { reviewerReasoningEffort: 3 }]) {
     assert.throws(() => api.validateSettings({ ...settings, ...invalid }));
     assert.doesNotThrow(() => api.validateSettings({ ...settings, ...invalid }, false));
   }
+
+  // Effort is free text: blank keeps provider defaults and surrounding whitespace is dropped.
+  assert.equal(api.validateSettings({ ...settings, reviewerReasoningEffort: '' }).reviewerReasoningEffort, '');
+  assert.equal(api.validateSettings({ ...settings, reviewerReasoningEffort: '  high ' }).reviewerReasoningEffort, 'high');
 });
 
 test('A stale settings registry stops the entire save before writes and explains how to reload', async () => {

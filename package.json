@@ -405,6 +405,12 @@
           "scope": "application",
           "description": "Reviewer API format. Inherit uses the default profile format."
         },
+        "aigent.reviewerReasoningEffort": {
+          "type": "string",
+          "default": "",
+          "scope": "application",
+          "description": "Reviewer reasoning effort, such as low or high, sent as-is. Blank omits reasoning parameters and uses the provider default."
+        },
         "aigent.reviewerTimeoutSeconds": {
           "type": "integer",
           "default": 30,
