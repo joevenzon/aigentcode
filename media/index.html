@@ -157,11 +157,16 @@
         </fieldset>
         <p class="hint">Normal and Auto are remembered for new chats and reloads. ALWAYS applies only to this open chat. Other open chats keep their current mode.</p>
       </section>
+      <!-- The add menu floats above its button; it sits outside the composer, which clips overflow. -->
+      <div id="attachMenu" class="attach-menu" role="menu" aria-label="Add to message" hidden>
+        <button id="attachImage" type="button" role="menuitem">Attach image…</button>
+        <button id="referenceFile" type="button" role="menuitem" disabled>Reference active file</button>
+      </div>
       <form id="composer">
         <label class="sr-only" for="prompt">Message</label>
         <textarea id="prompt" rows="3" placeholder="Message your model…" spellcheck="true"></textarea>
         <div class="composer-actions">
-          <div class="model-selectors"><button id="attachButton" type="button" class="quiet attach-button" title="Attach images" aria-label="Attach images">＋</button><button id="toolsButton" type="button" class="quiet" title="Tools for the next message: All" aria-controls="toolPicker" aria-expanded="false">Tools</button>
+          <div class="model-selectors"><button id="attachButton" type="button" class="quiet attach-button" title="Add to message" aria-label="Add to message" aria-haspopup="menu" aria-controls="attachMenu" aria-expanded="false">＋</button><button id="toolsButton" type="button" class="quiet" title="Tools for the next message: All" aria-controls="toolPicker" aria-expanded="false">Tools</button>
             <!-- Native selects sit invisibly over button-style captions that show the current choice. -->
             <span class="composer-select quiet"><span id="modelCaption" aria-hidden="true">Model</span><label class="sr-only" for="modelSelector">Model profile for this chat</label><select id="modelSelector" title="Model profile for this chat"></select></span>
             <span id="effortControl" class="composer-select quiet"><span id="effortCaption" aria-hidden="true">Reasoning</span><label class="sr-only" for="effortSelector">Reasoning effort for this chat</label><select id="effortSelector" title="Reasoning effort for this chat"></select></span>

@@ -1328,3 +1328,46 @@ test('Live activity replaces the generic indicator with waiting time and estimat
     update(undefined); assert.equal(indicator(), 'Waiting for model');
   } finally { dom.window.close(); }
 });
+
+test('Add menu attaches images or inserts the active file reference at the prompt cursor', () => {
+  const { dom, send, state, get, messages } = view();
+  const prompt = get('prompt') as HTMLTextAreaElement, menu = get('attachMenu'), button = get('attachButton');
+  const reference = get('referenceFile') as HTMLButtonElement;
+  try {
+    // Opening the menu asks the host for the active file and waits for its reply.
+    button.click();
+    assert.equal(menu.hidden, false); assert.equal(button.getAttribute('aria-expanded'), 'true');
+    const request = messages.at(-1);
+    assert.equal(request.type, 'activeFileRequest'); assert.equal(reference.disabled, true);
+
+    // Replies for an earlier opening are ignored; the current one names the file.
+    send({ type: 'activeFile', requestId: 'stale', text: '`old.ts`', name: 'old.ts' });
+    assert.equal(reference.disabled, true);
+    send({ type: 'activeFile', requestId: request.requestId, text: '`src/a.ts:3` (lines 3-9)', name: 'a.ts' });
+    assert.equal(reference.disabled, false); assert.match(reference.textContent!, /a\.ts/);
+
+    // The reference goes in at the cursor with spaces separating it from neighbouring words.
+    prompt.value = 'Look atplease'; prompt.setSelectionRange(7, 7);
+    reference.click();
+    assert.equal(menu.hidden, true); assert.equal(button.getAttribute('aria-expanded'), 'false');
+    assert.equal(prompt.value, 'Look at `src/a.ts:3` (lines 3-9) please');
+    assert.equal(prompt.selectionStart, 'Look at `src/a.ts:3` (lines 3-9) '.length);
+
+    // An unavailable file shows its reason and cannot be inserted.
+    button.click();
+    send({ type: 'activeFile', requestId: messages.at(-1).requestId, unavailable: 'Open a file in the editor first.' });
+    assert.equal(reference.disabled, true); assert.match(reference.textContent!, /Open a file/);
+
+    // Escape closes the menu; attaching an image still opens the file picker.
+    menu.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    assert.equal(menu.hidden, true); assert.equal(dom.window.document.activeElement, button);
+    let pickerOpened = false;
+    get('imageFiles').addEventListener('click', () => { pickerOpened = true; });
+    button.click(); get('attachImage').click();
+    assert.equal(pickerOpened, true); assert.equal(menu.hidden, true);
+
+    // Starting a generation closes an open menu.
+    button.click(); send({ ...state, running: true });
+    assert.equal(menu.hidden, true);
+  } finally { dom.window.close(); }
+});

@@ -12,6 +12,7 @@ import { createSession, forkSession, sameWorkspace, SessionStore, SessionSummary
 import { errorText, JsonRecord, Session, sessionUsage, ToolOption } from './types';
 import { safeLinkUrl } from './links';
 import { openFileReference } from './open-file';
+import { activeFileReference } from './active-file';
 import { reviewerApiKey, reviewTool } from './reviewer';
 import { BASH_DEFINITION, BuiltinToolRegistry } from './builtin-tools';
 import { FILE_TOOL_DEFINITIONS, FileToolRegistry } from './file-tools/registry';
@@ -632,6 +633,12 @@ class ChatProvider implements vscode.WebviewViewProvider, vscode.Disposable {
     if (message.type === 'revokePermissions') { await this.reviewGrants(chatId); return; }
     if (message.type === 'openFile') {
       await openFileReference({ path: message.path, line: message.line, column: message.column });
+      return;
+    }
+    // The composer asks for the active editor's path and selection when its add menu opens.
+    if (message.type === 'activeFileRequest') {
+      if (typeof message.requestId !== 'string') return;
+      this.post({ type: 'activeFile', requestId: message.requestId, ...activeFileReference() });
       return;
     }
     if (message.type === 'openFileDiff') {

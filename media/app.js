@@ -15,7 +15,7 @@ import { safeLinkUrl } from '../src/links';
   if (saved.sessionId && !drafts.has(saved.sessionId)) drafts.set(saved.sessionId, { text: saved.draft || '', images: saved.images || [] });
   let state, page = 'chat', attachments = saved.images || [], submitting = false, settingsDirty = false;
   let settingsRevision = 0, settingsSaving = false, queuedSettings;
-  let selectedTools, toolPicker;
+  let selectedTools, toolPicker, attachMenu;
   let profileDrafts = [], editingProfileId, selectionPending = false;
   const effortLabels = { off: 'Provider default', none: 'None', minimal: 'Minimal', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra high', max: 'Maximum' };
   const toolCatalogs = new Map();
@@ -522,6 +522,7 @@ import { safeLinkUrl } from '../src/links';
     const generationBusy = state?.running || submitting, busy = generationBusy || settingsSaving || selectionPending || !!toolPicker?.loading;
     $('sendButton').hidden = !!state?.running; $('stopButton').hidden = !state?.running;
     for (const id of ['sendButton', 'attachButton']) $(id).disabled = busy;
+    if (busy) closeAttachMenu(false);
     $('toolsButton').disabled = !!(generationBusy || settingsSaving);
     for (const id of ['newButton', 'renameButton']) $(id).disabled = submitting || settingsSaving;
     const anyRunning = state?.anyRunning ?? state?.running;
@@ -807,6 +808,55 @@ import { safeLinkUrl } from '../src/links';
       attachments.push(...added); renderAttachments(); saveDraft();
     } catch (error) { notice(error.message, true); }
   }
+
+  /** Inserts text at the prompt's cursor, padded with spaces so it never joins adjacent words. */
+  function insertIntoPrompt(text) {
+    const prompt = $('prompt'), start = prompt.selectionStart, end = prompt.selectionEnd;
+    const before = prompt.value.slice(0, start), after = prompt.value.slice(end);
+    const lead = before && !/\s$/.test(before) ? ' ' : '', trail = /^\s/.test(after) ? '' : ' ';
+
+    // Replace any selected prompt text and leave the cursor after the inserted reference.
+    prompt.value = before + lead + text + trail + after;
+    const caret = start + lead.length + text.length + trail.length;
+    prompt.focus(); prompt.setSelectionRange(caret, caret);
+    saveDraft();
+  }
+
+  /** Shows the active-file menu item as loading, available with the file's name, or unavailable with a reason. */
+  function renderReferenceItem(reference) {
+    const item = $('referenceFile');
+    item.replaceChildren('Reference active file');
+    item.disabled = !reference?.text;
+    item.title = reference?.text ? `Insert ${reference.text}` : reference?.unavailable || '';
+    if (reference?.text) item.append(el('span', 'hint', ` · ${reference.name}`));
+    else if (reference?.unavailable) item.append(el('span', 'hint', ` · ${reference.unavailable}`));
+  }
+
+  /** Opens the add menu above its button and asks the host which file is active. */
+  function openAttachMenu() {
+    if ($('attachButton').disabled) return;
+    attachMenu = { requestId: crypto.randomUUID() };
+    renderReferenceItem(undefined);
+    post('activeFileRequest', { requestId: attachMenu.requestId });
+
+    // Anchor the menu's bottom-left corner just above the button.
+    const area = $('composerArea').getBoundingClientRect(), button = $('attachButton').getBoundingClientRect();
+    $('attachMenu').style.left = `${button.left - area.left}px`;
+    $('attachMenu').style.bottom = `${area.bottom - button.top + 4}px`;
+    $('attachMenu').hidden = false;
+    $('attachButton').setAttribute('aria-expanded', 'true');
+    $('attachImage').focus();
+  }
+
+  /** Hides the add menu and optionally returns keyboard focus to its button. */
+  function closeAttachMenu(restoreFocus = true) {
+    if (!attachMenu) return;
+    attachMenu = undefined;
+    $('attachMenu').hidden = true;
+    $('attachButton').setAttribute('aria-expanded', 'false');
+    if (restoreFocus) $('attachButton').focus();
+  }
+
   $('composer').addEventListener('submit', event => {
     event.preventDefault(); if (state?.running || submitting || settingsSaving || selectionPending || (!$('prompt').value.trim() && !attachments.length)) return;
     if (toolPicker?.loading) return;
@@ -832,7 +882,29 @@ import { safeLinkUrl } from '../src/links';
   $('prompt').addEventListener('paste', event => { const files = Array.from(event.clipboardData?.files || []); if (files.length) { event.preventDefault(); void addImages(files); } });
   $('composer').addEventListener('dragover', event => event.preventDefault());
   $('composer').addEventListener('drop', event => { event.preventDefault(); void addImages(event.dataTransfer.files); });
-  $('attachButton').addEventListener('click', () => $('imageFiles').click());
+  // The add menu chooses between attaching images and referencing the active editor file.
+  $('attachButton').addEventListener('click', () => attachMenu ? closeAttachMenu() : openAttachMenu());
+  $('attachImage').addEventListener('click', () => { closeAttachMenu(false); $('imageFiles').click(); });
+  $('referenceFile').addEventListener('click', () => {
+    const text = attachMenu?.reference?.text;
+    closeAttachMenu(false);
+    if (text && !$('prompt').disabled) insertIntoPrompt(text);
+  });
+
+  // Arrow keys move between enabled items; Escape and Tab leave the menu.
+  $('attachMenu').addEventListener('keydown', event => {
+    const items = Array.from($('attachMenu').querySelectorAll('button:not(:disabled)'));
+    const index = items.indexOf(document.activeElement);
+    if (event.key === 'Escape') { event.preventDefault(); closeAttachMenu(); }
+    else if (event.key === 'Tab') closeAttachMenu(false);
+    else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      items[(index + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+    }
+  });
+  document.addEventListener('mousedown', event => {
+    if (attachMenu && !$('attachMenu').contains(event.target) && !$('attachButton').contains(event.target)) closeAttachMenu(false);
+  });
   $('imageFiles').addEventListener('change', event => { void addImages(event.target.files); event.target.value = ''; });
   $('stopButton').addEventListener('click', () => postChat('stop'));
   $('showTerminal').addEventListener('click', () => postChat('showTerminal'));
@@ -1039,6 +1111,11 @@ import { safeLinkUrl } from '../src/links';
         }
         break;
       case 'showSettings': setPage('settings'); break;
+      case 'activeFile':
+        // Replies to an earlier opening of the menu are ignored.
+        if (!attachMenu || message.requestId !== attachMenu.requestId) break;
+        attachMenu.reference = { text: message.text, name: message.name, unavailable: message.unavailable };
+        renderReferenceItem(attachMenu.reference); break;
       case 'toolCatalogStatus':
       case 'toolCatalog': {
         if (!toolPicker || message.sessionId !== toolPicker.sessionId || message.requestId !== toolPicker.requestId) break;
