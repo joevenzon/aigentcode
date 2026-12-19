@@ -104,9 +104,15 @@ import { safeLinkUrl } from '../src/links';
     renderToolsButton();
   }
 
-  /** Shows the selection that will be captured by the next message in this chat. */
+  /**
+   * Shows the selection that will be captured by the next message in this chat. The compact caption
+   * stays "Tools"; the tooltip names the selection and data-state marks restricted selections.
+   */
   function renderToolsButton() {
-    $('toolsButton').textContent = toolSelectionLabel(selectedTools);
+    const summary = toolSelectionLabel(selectedTools).replace('Tools: ', '');
+    $('toolsButton').textContent = 'Tools';
+    $('toolsButton').title = `Tools for the next message: ${summary}`;
+    $('toolsButton').dataset.state = selectedTools === undefined ? 'all' : selectedTools.length ? 'some' : 'off';
   }
 
   /** Shows net changes for this chat and opens native diffs using host-recorded file identities. */
@@ -166,7 +172,8 @@ import { safeLinkUrl } from '../src/links';
   function renderPermissionMode() {
     const mode = state?.permissionMode || 'normal';
     const label = { normal: 'Normal', auto: 'Auto', always: 'ALWAYS' }[mode];
-    $('permissionMode').textContent = `Approval: ${label}`;
+    $('permissionMode').textContent = 'Approval';
+    $('permissionMode').title = `Approval mode for this chat: ${label}`;
     $('permissionMode').dataset.mode = mode;
     $('permissionPicker').querySelectorAll('input').forEach(input => { input.checked = input.value === mode; });
   }
@@ -639,7 +646,11 @@ import { safeLinkUrl } from '../src/links';
     selectOptions($('modelSelector'), profilesFrom(state.settings).map(profile => [profile.id, profile.name]), profile.id);
     const effort = state.activeEffort ?? state.session.reasoningEfforts?.[profile.id] ?? profile.reasoningEffort;
     selectOptions($('effortSelector'), ['off', ...profile.supportedReasoningEfforts].map(value => [value, effortLabel(value)]), effort);
-    $('effortSelector').hidden = !profile.supportedReasoningEfforts.length;
+
+    // Captions stay fixed, so tooltips carry the current choices.
+    $('modelSelector').title = `Model profile for this chat: ${profile.name}`;
+    $('effortSelector').title = `Reasoning effort for this chat: ${effortLabel($('effortSelector').value)}`;
+    $('effortSelector').hidden = $('effortControl').hidden = !profile.supportedReasoningEfforts.length;
   }
 
   /** Keeps the profile editor and default-profile list aligned with locally edited names. */

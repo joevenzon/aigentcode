@@ -20,6 +20,8 @@ test('Composer model and effort selectors use chat choices, await acknowledgemen
     assert.deepEqual(Array.from(effort.options, option => option.value), ['off', 'none', 'high']);
     assert.equal(effort.value, 'none');
     assert.equal(model.querySelector('img'), null);
+    assert.equal(model.title, 'Model profile for this chat: First');
+    assert.equal(effort.title, 'Reasoning effort for this chat: None');
 
     model.value = 'second'; model.dispatchEvent(new dom.window.Event('change'));
     assert.deepEqual({ ...messages.at(-1) }, { type: 'modelSelection', sessionId: 'session1', profileId: 'second' });
@@ -36,7 +38,7 @@ test('Composer model and effort selectors use chat choices, await acknowledgemen
     assert.equal(model.value, 'first'); assert.equal(effort.value, 'high');
     assert.equal(model.disabled, false);
     send({ ...configured, settings: { ...configured.settings, modelProfiles: [{ ...first, supportedReasoningEfforts: [], reasoningEffort: 'off' }] }, activeEffort: 'off' });
-    assert.equal(effort.hidden, true);
+    assert.equal(effort.hidden, true); assert.equal(get('effortControl').hidden, true);
   } finally { dom.window.close(); }
 });
 
@@ -185,7 +187,7 @@ test('Per-turn picker discovers grouped tools, persists granular drafts, and sen
 
     (get('toolPickerList').querySelector('input[value="write_alias"]') as HTMLInputElement).click();
     assert.deepEqual(Array.from(stored().drafts.session1.enabledTools), ['bash', 'read_alias']);
-    assert.equal(get('toolsButton').textContent, 'Tools: 2');
+    assert.equal(get('toolsButton').title, 'Tools for the next message: 2');
     get('disableAllTools').click();
     assert.deepEqual(Array.from(stored().drafts.session1.enabledTools), []);
     get('enableAllTools').click();
@@ -209,19 +211,19 @@ test('Tool selections stay with their chat drafts, survive forks, and ignore sta
     get('closeToolPicker').click();
     const second = { ...state.session, id: 'second', turns: [] };
     send({ ...state, session: second });
-    assert.equal(get('toolsButton').textContent, 'Tools: All');
+    assert.equal(get('toolsButton').title, 'Tools for the next message: All');
     send({ type: 'toolCatalog', sessionId: state.session.id, requestId: request.requestId, catalog: [{ name: 'stale' }] });
     assert.equal(get('toolPicker').hidden, true);
     send(state);
-    assert.equal(get('toolsButton').textContent, 'Tools: Off');
+    assert.equal(get('toolsButton').title, 'Tools for the next message: Off');
     assert.deepEqual(Array.from(stored().drafts.session1.enabledTools), []);
 
     send({ ...state, session: second });
     send({ type: 'draft', sessionId: second.id, text: 'Forked', images: [], enabledTools: ['read_alias'] });
-    assert.equal(get('toolsButton').textContent, 'Tools: 1');
+    assert.equal(get('toolsButton').title, 'Tools for the next message: 1');
     assert.deepEqual(Array.from(stored().drafts.second.enabledTools), ['read_alias']);
     send({ type: 'draft', sessionId: second.id, text: '', images: [] });
-    assert.equal(get('toolsButton').textContent, 'Tools: All');
+    assert.equal(get('toolsButton').title, 'Tools for the next message: All');
   } finally { dom.window.close(); }
 });
 
@@ -296,7 +298,7 @@ test('Approval cards follow chat messages, render text safely, and send chat ide
     assert.ok(!approval.querySelector('pre')!.textContent!.includes('private'));
     assert.equal(approval.querySelector('details')!.open, false);
     assert.ok(approval.querySelector('details')!.textContent!.includes('private'));
-    assert.equal(get('permissionMode').textContent, 'Approval: ALWAYS');
+    assert.equal(get('permissionMode').title, 'Approval mode for this chat: ALWAYS');
     const once = approval.querySelector('button') as HTMLButtonElement;
     assert.equal(once.disabled, false); once.click();
     assert.deepEqual({ ...messages.at(-1) }, { type: 'approvalReply', sessionId: 'session1', id: 'host-id', decision: 'once' });
@@ -322,7 +324,7 @@ test('Auto mode selection, reviewer settings, fallback assessments, and saved hi
     const review = { assessment: { risk: 'high', explanation: 'This can delete the selected workspace files.' } };
     send({ ...state, permissionMode: 'auto', reviewerApiKeySet: true, settings: { ...settings, reviewerModel: 'reviewer-test' },
       approvalCards: [{ id: 'review-card', chatId: 'session1', kind: 'tool', serverId: 'files', toolName: 'delete', arguments: {}, scope: 'Once', review }] });
-    assert.equal(get('permissionMode').textContent, 'Approval: Auto');
+    assert.equal(get('permissionMode').title, 'Approval mode for this chat: Auto');
     assert.match(get('approvals').textContent!, /Risk: high/);
     assert.match(get('approvals').textContent!, /Why: This can delete the selected workspace files/);
     assert.doesNotMatch(get('approvals').textContent!, /Within your request|undefined/);

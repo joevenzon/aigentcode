@@ -220,8 +220,24 @@ details.part-details { border: 0; border-radius: 0; min-width: 0; }
 
 .review-assessment { margin: 8px 0; overflow-wrap: anywhere; }
 
-/* Composer controls wrap in narrow sidebars while retaining readable model names. */
+/* Composer controls share one compact caption style and wrap in narrow sidebars. */
 .model-selectors, .profile-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
-.model-selectors select { width: auto; max-width: 180px; min-width: 0; }
+.model-selectors { gap: 2px; }
 .composer-actions { flex-wrap: wrap; }
+.composer-actions .quiet { border-radius: 5px; line-height: 18px; white-space: nowrap; }
+.attach-button { min-width: 26px; padding: 4px 5px; font-size: 15px; }
+
+/* Selects are transparent overlays on a caption, so they open natively but look like the buttons beside them. */
+.composer-select { position: relative; display: inline-flex; align-items: center; cursor: pointer; }
+.composer-select:hover { background: var(--vscode-toolbar-hoverBackground); }
+.composer-select select { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+.composer-select:has(select:focus-visible) { outline: 1px solid var(--vscode-focusBorder); outline-offset: 2px; }
+.composer-select:has(select:disabled) { opacity: .45; cursor: default; background: transparent; }
+.composer-select:has(select:disabled) select { cursor: default; }
+
+/* Restricted tool selections and non-default approval modes get a small marker beside their caption. */
+#toolsButton[data-state="some"]::after, #toolsButton[data-state="off"]::after, #permissionMode[data-mode="auto"]::after {
+  content: ''; display: inline-block; width: 5px; height: 5px; margin-left: 4px; vertical-align: 2px; border-radius: 50%; background: var(--accent);
+}
+#toolsButton[data-state="off"]::after { background: var(--muted); }
 .profile-actions label { flex: 1; min-width: 100px; }

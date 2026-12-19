@@ -143,10 +143,12 @@ test('File authorization is rechecked after the dispatch observer and before fil
 });
 
 test('File timeouts exclude approval waits and cancel execution; closing cancels pending approvals', async t => {
-  const f = await fixture(t, 'ask', 30);
+  // The budget leaves room for a real write under a loaded test run; the approval wait clearly exceeds it.
+  const timeoutMs = 300;
+  const f = await fixture(t, 'ask', timeoutMs);
   const pending = f.call('write', { path: 'approved', content: 'ok' });
   await until(() => f.manager.cards.length === 1);
-  await new Promise(resolve => setTimeout(resolve, 60));
+  await new Promise(resolve => setTimeout(resolve, timeoutMs * 2));
   f.manager.reply('chat', f.manager.cards[0]!.id, 'once'); await pending;
 
   // Hold directory I/O until the execution signal expires, keeping the test independent of disk size.
