@@ -24,8 +24,8 @@ export const schemas = {
     edits: z
       .array(
         z.strictObject({
-          oldText: z.string().min(1).describe("Exact, unique text in the original file."),
-          newText: z.string().describe("Replacement text; may be empty."),
+          oldText: z.string().min(1).describe("Exact, unique text in the original file; LF and CRLF line breaks match each other."),
+          newText: z.string().describe("Replacement text; may be empty. Line breaks are converted to the file's line endings."),
         }),
       )
       .min(1)

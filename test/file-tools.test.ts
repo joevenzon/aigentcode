@@ -77,6 +77,40 @@ test('Built-in file tools preserve atomic edits, text pagination, images, and di
   await assert.rejects(f.call('read', { path: 'unsupported.bmp' }), /binary/);
 });
 
+test('Edit matches LF oldText against CRLF files and keeps each region\'s line endings', async t => {
+  const f = await fixture(t);
+  const content = async (path: string) => readFile(join(f.base, path), 'utf8');
+
+  // LF oldText matches a CRLF file, and LF newText is written back as CRLF.
+  await f.call('write', { path: 'crlf', content: 'a\r\nb\r\nc\r\n' });
+  await f.call('edit', { path: 'crlf', edits: [{ oldText: 'a\nb\n', newText: 'x\ny\nz\n' }] });
+  assert.equal(await content('crlf'), 'x\r\ny\r\nz\r\nc\r\n');
+
+  // Single-line oldText still converts multi-line newText to the file's dominant ending.
+  await f.call('edit', { path: 'crlf', edits: [{ oldText: 'c', newText: 'c1\nc2' }] });
+  assert.equal(await content('crlf'), 'x\r\ny\r\nz\r\nc1\r\nc2\r\n');
+
+  // CRLF oldText matches an LF file, and CRLF newText is written back as LF.
+  await f.call('write', { path: 'lf', content: 'a\nb\nc\n' });
+  await f.call('edit', { path: 'lf', edits: [{ oldText: 'b\r\nc', newText: 'B\r\nC' }] });
+  assert.equal(await content('lf'), 'a\nB\nC\n');
+
+  // In a mixed file, only the edited region changes and it keeps its own ending.
+  await f.call('write', { path: 'mixed', content: 'one\ntwo\nthree\r\nfour\r\n' });
+  await f.call('edit', { path: 'mixed', edits: [{ oldText: 'three\nfour', newText: '3\n4' }] });
+  assert.equal(await content('mixed'), 'one\ntwo\n3\r\n4\r\n');
+
+  // Text that is unique only by its line endings is ambiguous when no exact match exists.
+  await f.call('write', { path: 'dup2', content: 'p\r\nq\np\r\nq\n' });
+  await assert.rejects(f.call('edit', { path: 'dup2', edits: [{ oldText: 'p\nq', newText: '' }] }), /ambiguous/);
+  assert.equal(await content('dup2'), 'p\r\nq\np\r\nq\n');
+
+  // An exact match wins over line-ending-insensitive candidates.
+  await f.call('write', { path: 'exact', content: 'p\nq\np\r\nq\n' });
+  await f.call('edit', { path: 'exact', edits: [{ oldText: 'p\nq', newText: 'r' }] });
+  assert.equal(await content('exact'), 'r\np\r\nq\n');
+});
+
 test('All built-in file tools deny traversal and junction escapes without changing outside files', async t => {
   const f = await fixture(t);
   await writeFile(join(f.outside, 'secret'), 'outside');
