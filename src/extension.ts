@@ -728,7 +728,7 @@ class ChatProvider implements vscode.WebviewViewProvider, vscode.Disposable {
               userRequests: session.turns.map(item => ({ text: item.text, imageCount: item.images.length })),
               workspace: vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? '(no workspace folder)'
             }, request, signal, fetch, onProgress);
-          });
+          }, () => readSettings().reviewerPromptRisk);
           const mcp = new McpRegistry(settings.requestTimeoutSeconds * 1000,
             async name => this.context.secrets.get(`aigent.mcp.${name}`), vscode.workspace.workspaceFolders?.[0]?.uri.fsPath,
             authorizer, workspaceContext());

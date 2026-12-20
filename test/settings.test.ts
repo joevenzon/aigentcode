@@ -166,7 +166,7 @@ test('Reviewer routing and defaults ignore project overrides and save only to us
   inspected.reviewerApiMode.globalValue = 'responses';
   assert.equal(api.readReviewerSettings().endpointUrl, 'https://independent.test/v1');
   assert.equal(api.readReviewerSettings().apiMode, 'responses');
-  const keys = ['reviewerModel', 'reviewerEndpointUrl', 'reviewerApiMode', 'reviewerReasoningEffort', 'reviewerTimeoutSeconds'];
+  const keys = ['reviewerModel', 'reviewerEndpointUrl', 'reviewerApiMode', 'reviewerReasoningEffort', 'reviewerTimeoutSeconds', 'reviewerPromptRisk'];
   await api.saveSettings({ ...settings, permissionMode: 'auto' });
   for (const key of keys) {
     assert.equal(writes.find(write => write.key === key)!.target, 1);
@@ -182,7 +182,8 @@ test('Reviewer routing and defaults ignore project overrides and save only to us
   assert.equal(api.readReviewerSettings().model, 'explicit-reviewer');
   for (const invalid of [{ reviewerTimeoutSeconds: 0 }, { reviewerTimeoutSeconds: 301 }, { reviewerTimeoutSeconds: '30' },
     { reviewerApiMode: 'unknown' }, { reviewerEndpointUrl: 'file:///bad' }, { reviewerModel: false },
-    { reviewerReasoningEffort: 'two words' }, { reviewerReasoningEffort: 3 }]) {
+    { reviewerReasoningEffort: 'two words' }, { reviewerReasoningEffort: 3 },
+    { reviewerPromptRisk: 'low' }, { reviewerPromptRisk: 'med' }]) {
     assert.throws(() => api.validateSettings({ ...settings, ...invalid }));
     assert.doesNotThrow(() => api.validateSettings({ ...settings, ...invalid }, false));
   }
@@ -190,6 +191,10 @@ test('Reviewer routing and defaults ignore project overrides and save only to us
   // Effort is free text: blank keeps provider defaults and surrounding whitespace is dropped.
   assert.equal(api.validateSettings({ ...settings, reviewerReasoningEffort: '' }).reviewerReasoningEffort, '');
   assert.equal(api.validateSettings({ ...settings, reviewerReasoningEffort: '  high ' }).reviewerReasoningEffort, 'high');
+
+  // Prompt risk accepts only medium or high and defaults to medium.
+  assert.equal(api.validateSettings({ ...settings, reviewerPromptRisk: 'high' }).reviewerPromptRisk, 'high');
+  assert.equal(api.readSettings().reviewerPromptRisk, 'medium');
 });
 
 test('A stale settings registry stops the entire save before writes and explains how to reload', async () => {

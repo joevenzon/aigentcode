@@ -419,6 +419,16 @@
           "scope": "application",
           "description": "Reviewer request timeout. Timeouts fall back to manual approval."
         },
+        "aigent.reviewerPromptRisk": {
+          "type": "string",
+          "enum": [
+            "medium",
+            "high"
+          ],
+          "default": "medium",
+          "scope": "application",
+          "description": "Lowest reviewer risk rating that Auto approval prompts you for. Medium prompts for medium and high risk; High approves medium-risk calls and prompts only for high risk. Low-risk calls are always approved. Reviewer errors always prompt."
+        },
         "aigent.modelProfiles": {
           "type": "array",
           "default": [],

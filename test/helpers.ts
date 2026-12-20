@@ -7,7 +7,7 @@ export const settings: Settings = {
   collapseDetailsOnComplete: false, showOtherWorkspaceChats: true,
   requestTimeoutSeconds: 30, maxToolResultChars: 20000, systemPrompt: 'Test instructions', mcpServers: {},
   permission: 'ask', permissionMode: 'normal',
-  reviewerModel: '', reviewerEndpointUrl: '', reviewerApiMode: 'inherit', reviewerReasoningEffort: '', reviewerTimeoutSeconds: 30
+  reviewerModel: '', reviewerEndpointUrl: '', reviewerApiMode: 'inherit', reviewerReasoningEffort: '', reviewerTimeoutSeconds: 30, reviewerPromptRisk: 'medium'
 };
 export const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lXcAAAAASUVORK5CYII=';
 export function sse(events: (JsonRecord | string)[], chunkSize = 11): Response {

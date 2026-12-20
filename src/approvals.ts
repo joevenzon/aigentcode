@@ -207,7 +207,12 @@ export class ApprovalManager {
     await this.persistAcceptance([...this.accepted]);
   }
 
-  forTurn(chatId: string, turnId: string, defaultMode: () => PermissionMode, reviewer?: ToolReviewer): ToolAuthorizer {
+  /**
+   * Creates the authorizer for one chat turn. In Auto mode, `promptRisk` names the lowest reviewer risk
+   * that is handed to the user: 'medium' (the default) approves only low risk, 'high' also approves medium risk.
+   */
+  forTurn(chatId: string, turnId: string, defaultMode: () => PermissionMode, reviewer?: ToolReviewer,
+    promptRisk: () => 'medium' | 'high' = () => 'medium'): ToolAuthorizer {
     const initialWorkspace = this.state().workspace;
     // A new turn resets repeat detection while preserving exact grants from earlier turns.
     const repeatScope = `${chatId}\0${turnId}`;
@@ -334,7 +339,8 @@ export class ApprovalManager {
             const after = verifyRequest();
             if (epoch !== this.revision(chatId) || current.revision !== after.revision) continue;
             observer.decision?.({ method: 'review', trace: evaluation.trace, review });
-            if (review.assessment?.risk === 'low') method = 'auto';
+            const risk = review.assessment?.risk;
+            if (risk === 'low' || (risk === 'med' && promptRisk() === 'high')) method = 'auto';
           }
           if (!method) {
             observer.waiting?.(true);

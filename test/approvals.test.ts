@@ -99,6 +99,29 @@ test('Repeat intervention identifies the originating chat and turn when stopping
   } finally { manager.dispose(); h.manager.dispose(); }
 });
 
+test('High prompt risk auto-approves medium risk but still prompts for high risk and reviewer failures', async () => {
+  const cases: Array<[ToolReviewer, boolean]> = [
+    [async () => ({ ...low, risk: 'med' }), true],
+    [async () => ({ ...low, risk: 'high' }), false],
+    [async () => { throw new Error('Reviewer timed out'); }, false]
+  ];
+
+  for (const [reviewer, autoApproved] of cases) {
+    const h = harness(); h.manager.setMode('chat1', 'auto');
+    let history: any;
+    const pending = h.manager.forTurn('chat1', 'turn1', () => 'normal', reviewer, () => 'high')
+      .authorize(h.request, new AbortController().signal, { decision: value => { history = value; } });
+    await tick();
+
+    // An auto-approved call never raises a card; otherwise the user must answer one.
+    assert.equal(h.manager.cards.length, autoApproved ? 0 : 1);
+    if (!autoApproved) h.manager.reply('chat1', h.manager.cards[0]!.id, 'once');
+    (await pending).check();
+    assert.equal(history.method, autoApproved ? 'auto' : 'once');
+    h.manager.dispose();
+  }
+});
+
 test('Auto falls back to a human for med/high, invalid, failed, and missing reviewers', async () => {
   const reviewers: Array<ToolReviewer | undefined> = [
     async () => ({ ...low, risk: 'med' }), async () => ({ ...low, risk: 'high' }),

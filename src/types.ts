@@ -84,6 +84,8 @@ export interface Settings {
   permission: Permission; permissionMode: PermissionMode;
   reviewerModel: string; reviewerEndpointUrl: string;
   reviewerApiMode: 'inherit' | Settings['apiMode']; reviewerReasoningEffort: string; reviewerTimeoutSeconds: number;
+  /** Lowest reviewer risk rating that Auto approval hands to the user instead of approving. */
+  reviewerPromptRisk: 'medium' | 'high';
 }
 export interface ToolDefinition {
   name: string; description: string; parameters: JsonRecord;

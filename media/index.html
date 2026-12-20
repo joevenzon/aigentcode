@@ -88,12 +88,13 @@
         <details><summary>Policy sources and diagnostics</summary><pre id="permissionSources"></pre></details>
         <button id="revokePermissions" type="button" class="secondary">Review / revoke chat grants</button>
         <h3>Auto approval reviewer</h3>
-        <p class="hint">Auto sends user requests, workspace context, and tool descriptions, schemas, and exact arguments to this reviewer. The reviewer assesses risk in the context of your request, including normal supporting steps. Auto approves low-risk calls; other assessments, missing configuration, and errors prompt you. These settings are user-level.</p>
+        <p class="hint">Auto sends user requests, workspace context, and tool descriptions, schemas, and exact arguments to this reviewer. The reviewer assesses risk in the context of your request, including normal supporting steps. Auto approves low-risk calls, and also medium-risk calls if you choose to be prompted for high risk only; other assessments, missing configuration, and errors prompt you. These settings are user-level.</p>
         <label>Reviewer model<input name="reviewerModel" type="text" placeholder="Use default profile model"></label>
         <label>Reviewer endpoint<input name="reviewerEndpointUrl" type="url" placeholder="Use default profile endpoint"></label>
         <label>Reviewer API format<select name="reviewerApiMode"><option value="inherit">Use default profile API format</option><option value="responses">Responses</option><option value="chatCompletions">Chat Completions</option></select></label>
         <label>Reviewer reasoning effort<input name="reviewerReasoningEffort" type="text" spellcheck="false" autocomplete="off" placeholder="Use provider default"></label>
         <label>Reviewer timeout (seconds)<input name="reviewerTimeoutSeconds" type="number" min="1" max="300" required></label>
+        <label>Prompt me for reviewer risk of<select name="reviewerPromptRisk"><option value="medium">Medium and high</option><option value="high">High only</option></select></label>
         <div class="key-row"><span id="reviewerKeyStatus" class="muted">No separate reviewer key</span><button id="reviewerKeyButton" type="button" class="secondary">Set reviewer API key</button></div>
         <p class="hint">Blank reviewer fields use the default profile, independently of this chat's selection. Without a separate key, the default profile key is reused only for the same endpoint. The reviewer model must support strict JSON Schema outputs.</p>
         <div class="section-heading"><h3>MCP servers</h3><button id="secretButton" type="button" class="quiet">Set MCP secret</button></div>
