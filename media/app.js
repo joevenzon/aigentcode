@@ -1088,7 +1088,14 @@ import { safeLinkUrl } from '../src/links';
       case 'turnUpdate': {
         if (!state || state.session.id !== message.sessionId) return;
         const turn = state.session.turns.find(turn => turn.id === message.turn.id), nodes = turnNodes.get(message.turn.id);
-        if (!turn || !nodes) return; const follow = nearBottom(); Object.assign(turn, message.turn); state.session.usage = message.usage;
+        if (!turn || !nodes) return;
+        const follow = nearBottom();
+
+        // Cleared optional fields are omitted from JSON messages, so an absent value must erase the previous one.
+        Object.assign(turn, { activity: undefined, lastUsage: undefined }, message.turn);
+        state.session.usage = message.usage;
+
+        // Redraw the turn and everything derived from its progress.
         renderParts(turn, nodes.parts); nodes.assistantFooter.replaceChildren(assistantTime(turn)); syncTimers(); renderUsage();
         if (toolPicker?.turnId === turn.id) renderToolPicker();
         if (follow) scrollBottom(); break;

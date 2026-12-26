@@ -429,7 +429,8 @@ function view(clock?: { now: number }, saved: any = {}) {
   (dom.window as any).structuredClone = structuredClone;
   (dom.window as any).acquireVsCodeApi = () => ({ postMessage: (message: any) => messages.push(message), getState: () => stored, setState: (value: any) => { stored = value; } });
   dom.window.eval(webviewScript);
-  const send = (data: any) => dom.window.dispatchEvent(new dom.window.MessageEvent('message', { data }));
+  // VS Code serializes webview messages as JSON, so properties set to undefined never arrive.
+  const send = (data: any) => dom.window.dispatchEvent(new dom.window.MessageEvent('message', { data: JSON.parse(JSON.stringify(data)) }));
   const session = { id: 'session1', title: 'Chat', usage: zeroUsage(), turns: [{ id: 'turn1', text: '<img src=x onerror=alert(1)>', images: [{ name: 'pixel', dataUrl: png }],
     parts: [{ id: 'r', kind: 'reasoning', text: 'Summary' }, { id: 't', kind: 'tool', name: 'external tool', arguments: '{}', result: 'OK', status: 'done' }], usage: zeroUsage(), status: 'complete' }] };
   const state = { type: 'state', session, sessions: [{ id: 'session1', title: 'Chat', updatedAt: new Date().toISOString() }], settings, version: '1.2.3-test', running: false, apiKeySet: true, trusted: true, serverStatus: {} };
@@ -1323,6 +1324,12 @@ test('Live activity replaces the generic indicator with waiting time and estimat
     advance(2000); assert.equal(indicator(), 'Waiting for reviewer of edit for 2s');
     update({ kind: 'review', startedAt: 14000, respondingAt: 16000, toolName: 'edit', outputChars: 8 });
     assert.equal(indicator(), 'Reviewer assessing edit · ~2 tokens · 2s');
+
+    // A finished review clears its label while the approved tool executes.
+    send({ type: 'turnUpdate', sessionId: 'session1', usage: zeroUsage(), turn: { ...state.session.turns[0], status: 'running',
+      parts: [{ id: 'tool', kind: 'tool', name: 'edit', arguments: '{}', status: 'running', startedAt: 16000 }], activity: undefined } });
+    assert.equal(indicator(), 'Agent working');
+    advance(5000); assert.equal(indicator(), 'Agent working');
 
     // Without activity the generic indicator remains.
     update(undefined); assert.equal(indicator(), 'Waiting for model');
