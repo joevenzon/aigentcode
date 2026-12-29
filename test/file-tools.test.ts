@@ -111,6 +111,92 @@ test('Edit matches LF oldText against CRLF files and keeps each region\'s line e
   assert.equal(await content('exact'), 'r\np\r\nq\n');
 });
 
+test('Edit replaces ranges selected by start and end text and reports what was removed', async t => {
+  const f = await fixture(t);
+  const content = async (path: string) => readFile(join(f.base, path), 'utf8');
+
+  // Both anchors are replaced, endText is the first occurrence after startText, and CRLF is preserved.
+  await f.call('write', { path: 'range', content: 'end\r\nbegin\r\nold 1\r\nold 2\r\nend\r\nkeep\r\nend\r\n' });
+  const result = await f.call('edit', { path: 'range', edits: [
+    { startText: 'begin\nold', endText: '2\nend', newText: 'new 1\nnew 2' }, { oldText: 'keep', newText: 'kept' }] });
+  assert.equal(await content('range'), 'end\r\nnew 1\r\nnew 2\r\nkept\r\nend\r\n');
+  assert.match(result.text, /Edit 1 removed original lines 2-5:\nbegin\r\nold 1\r\nold 2\r\nend/);
+  assert.doesNotMatch(result.text, /Edit 2 removed/);
+
+  // The nearest end wins even when a later occurrence matches the requested line endings exactly.
+  await f.call('write', { path: 'mixed', content: 'a\nx\r\ny\nb\nx\ny\n' });
+  await f.call('edit', { path: 'mixed', edits: [{ startText: 'a', endText: 'x\ny', newText: 'z' }] });
+  assert.equal(await content('mixed'), 'z\nb\nx\ny\n');
+
+  // Large removals are reported with both ends visible and the middle omitted.
+  await f.call('write', { path: 'large', content: `first\n${'filler\n'.repeat(5_000)}last\n` });
+  const large = (await f.call('edit', { path: 'large', edits: [{ startText: 'first', endText: 'last', newText: '' }] })).text;
+  assert.match(large, /first\nfiller[^]*characters omitted[^]*filler\nlast$/);
+  assert.ok(large.length < 10_000);
+
+  // An end before the start is not a range, and a repeated start is ambiguous.
+  await f.call('write', { path: 'bad', content: 'stop\ngo\ngo\nonly\n' });
+  await assert.rejects(f.call('edit', { path: 'bad', edits: [{ startText: 'only', endText: 'stop', newText: '' }] }),
+    /endText was not found after startText \(line 4\)/);
+  await assert.rejects(f.call('edit', { path: 'bad', edits: [{ startText: 'go', endText: 'only', newText: '' }] }),
+    /startText is ambiguous: 2 matches, at lines 2, 3/);
+
+  // Incomplete or conflicting selectors are rejected before any file access.
+  for (const edit of [{ newText: '' }, { startText: 'go', newText: '' }, { endText: 'go', newText: '' },
+    { oldText: 'go', startText: 'go', endText: 'only', newText: '' }]) {
+    await assert.rejects(f.call('edit', { path: 'bad', edits: [edit] }), /Provide either oldText/);
+  }
+  assert.equal(await content('bad'), 'stop\ngo\ngo\nonly\n');
+});
+
+test('Edit reports every failure with line numbers and the closest text', async t => {
+  const f = await fixture(t);
+  const original = 'function area(w, h) {\r\n\tconst size = w * h;\r\n\treturn size;\r\n}\r\n\r\nlog(1);\r\nlog(1);\r\n';
+  await f.call('write', { path: 'code', content: original });
+  const failure = async (edits: JsonRecord[]): Promise<string> => {
+    try { await f.call('edit', { path: 'code', edits }); }
+    catch (error) { return (error as Error).message; }
+    assert.fail('The edit should have failed.');
+  };
+
+  // Independent failures are reported together, while the valid edit is not applied.
+  const message = await failure([
+    { oldText: 'function area(w, h) {\n    const size = w * h;\n', newText: '' },
+    { oldText: 'log(1);', newText: '' }, { oldText: 'return size', newText: 'return 0' },
+    { oldText: 'completely unrelated', newText: '' }]);
+  assert.match(message, /^No edits applied: 3 of 4 edits failed\./);
+  assert.match(message, /Edit 1: oldText was not found\. The closest text starts at line 1 and first differs at line 2 \(only in whitespace\)/);
+  assert.ok(message.includes('expected: "    const size = w * h;"') && message.includes('actual:   "\\tconst size = w * h;"'));
+  assert.match(message, /Edit 2: oldText is ambiguous: 2 matches, at lines 6, 7/);
+  assert.match(message, /Edit 4: oldText was not found\. No similar text was found\./);
+  assert.doesNotMatch(message, /Edit 3/);
+
+  // A typo within one line still finds that line, and intersecting edits are identified.
+  assert.match(await failure([{ oldText: 'const sise = w * h', newText: '' }]), /starts at line 2 and first differs at line 2:/);
+  assert.match(await failure([{ oldText: 'return size', newText: '' }, { oldText: 'size;', newText: '' }]),
+    /Edits 1 and 2 intersect/);
+  assert.equal(await readFile(join(f.base, 'code'), 'utf8'), original);
+});
+
+test('File tool definitions sent to the model come from the validation schemas', async t => {
+  const f = await fixture(t);
+  const parameters = (name: string) => f.registry.definitions.find(tool => tool.name === name)!.parameters as any;
+
+  // Every definition is a closed object schema without a dialect marker.
+  for (const { parameters } of f.registry.definitions) {
+    assert.equal(parameters.type, 'object'); assert.equal(parameters.additionalProperties, false);
+    assert.ok(!('$schema' in parameters));
+  }
+
+  // Fields with defaults stay optional, and edit documents its line endings and range selectors.
+  assert.deepEqual(parameters('read').required, ['path']);
+  assert.equal(parameters('read').properties.limit.default, 2_000);
+  const edit = parameters('edit').properties.edits.items;
+  assert.deepEqual(edit.required, ['newText']);
+  assert.match(edit.properties.oldText.description, /CRLF/);
+  assert.match(edit.properties.endText.description, /first occurrence after startText/);
+});
+
 test('All built-in file tools deny traversal and junction escapes without changing outside files', async t => {
   const f = await fixture(t);
   await writeFile(join(f.outside, 'secret'), 'outside');

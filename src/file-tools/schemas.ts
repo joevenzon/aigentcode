@@ -9,8 +9,11 @@ const optionalPath = requiredPath
   .describe("Search/list path; omitted means the first workspace folder.");
 const positiveInteger = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 
+// These schemas validate calls and also generate the parameter definitions sent
+// to the model, so descriptions here are model-facing documentation. Constraints
+// added with refine are not part of the generated definitions; describe them too.
 // Strict objects prevent callers from inventing flags that could relax the
-// workspace filesystem policy. Defaults remain consistent across tool surfaces.
+// workspace filesystem policy.
 export const schemas = {
   read: z.strictObject({
     path: requiredPath,
@@ -23,13 +26,47 @@ export const schemas = {
     path: requiredPath,
     edits: z
       .array(
-        z.strictObject({
-          oldText: z.string().min(1).describe("Exact, unique text in the original file; LF and CRLF line breaks match each other."),
-          newText: z.string().describe("Replacement text; may be empty. Line breaks are converted to the file's line endings."),
-        }),
+        z
+          .strictObject({
+            oldText: z
+              .string()
+              .min(1)
+              .optional()
+              .describe(
+                "Exact, unique text to replace. LF and CRLF line breaks match each other. Omit when using startText and endText.",
+              ),
+            startText: z
+              .string()
+              .min(1)
+              .optional()
+              .describe(
+                "Exact, unique text that begins a range to replace. Use with endText instead of oldText to replace a large block without quoting all of it.",
+              ),
+            endText: z
+              .string()
+              .min(1)
+              .optional()
+              .describe(
+                "Exact text that ends the range: its first occurrence after startText. Both startText and endText are replaced along with everything between them; repeat them in newText to keep them.",
+              ),
+            newText: z
+              .string()
+              .describe(
+                "Replacement text; may be empty. Line breaks are converted to the file's line endings.",
+              ),
+          })
+          .refine(
+            (edit) =>
+              edit.oldText !== undefined
+                ? edit.startText === undefined && edit.endText === undefined
+                : edit.startText !== undefined && edit.endText !== undefined,
+            "Provide either oldText, or both startText and endText.",
+          ),
       )
       .min(1)
-      .describe("Nonintersecting replacements, all matched against the original file."),
+      .describe(
+        "Nonintersecting replacements, all matched against the original file. Each uses either oldText, or both startText and endText.",
+      ),
   }),
   write: z.strictObject({
     path: requiredPath,

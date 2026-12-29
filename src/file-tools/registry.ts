@@ -2,13 +2,14 @@ import { randomUUID } from 'node:crypto';
 import { access } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import * as vscode from 'vscode';
+import { z } from 'zod';
 import { CallObserver, PermissionError, ToolAuthorizer } from '../approvals';
 import { requestHash } from '../permissions';
 import { snapshotArguments } from '../tools';
 import { JsonRecord, ToolDefinition, ToolOption, ToolRegistry, ToolResult } from '../types';
 import { FileSystem, type FileMutationObserver } from './filesystem';
 import { Ripgrep } from './ripgrep';
-import { schemas } from './schemas';
+import { schemas, type ToolName } from './schemas';
 import { editTool } from './tools/edit';
 import { findTool } from './tools/find';
 import { grepTool } from './tools/grep';
@@ -16,33 +17,24 @@ import { lsTool } from './tools/ls';
 import { readTool } from './tools/read';
 import { writeTool } from './tools/write';
 
+/**
+ * Builds a model-facing tool definition whose parameters are generated from the schema that validates
+ * its calls, so the model sees the same fields, defaults, and descriptions that dispatch enforces.
+ */
+function defineTool(name: ToolName, description: string): ToolDefinition {
+  // Input mode keeps fields with defaults optional. Providers do not need the dialect marker.
+  const { $schema: _dialect, ...parameters } = z.toJSONSchema(schemas[name], { io: 'input' });
+  return { name, description, parameters };
+}
+
 export const FILE_TOOL_DEFINITIONS: ToolDefinition[] = [
-  { name: 'read', description: 'Read a UTF-8 text file by line, or return a supported image. Paths are relative to the workspace folder unless absolute.', parameters: { type: 'object', properties: {
-    path: { type: 'string', minLength: 1, description: 'Absolute path or path relative to the workspace folder.' },
-    offset: { type: 'integer', minimum: 1, default: 1, description: 'First text line to read (1-based).' },
-    limit: { type: 'integer', minimum: 1, default: 2000, description: 'Maximum text lines; a 51,200-byte ceiling also applies.' }
-  }, required: ['path'], additionalProperties: false } },
-  { name: 'edit', description: 'Apply exact, unique, nonoverlapping text replacements to a file atomically. All old text is matched against the original file.', parameters: { type: 'object', properties: {
-    path: { type: 'string', minLength: 1 }, edits: { type: 'array', minItems: 1, items: { type: 'object', properties: {
-      oldText: { type: 'string', minLength: 1 }, newText: { type: 'string' }
-    }, required: ['oldText', 'newText'], additionalProperties: false } }
-  }, required: ['path', 'edits'], additionalProperties: false } },
-  { name: 'write', description: 'Create or replace a UTF-8 text file atomically. Creates missing parent folders as needed.', parameters: { type: 'object', properties: {
-    path: { type: 'string', minLength: 1 }, content: { type: 'string', description: 'Complete UTF-8 content to write.' }
-  }, required: ['path', 'content'], additionalProperties: false } },
-  { name: 'grep', description: 'Search workspace text files with ripgrep. Honors .gitignore, skips binary files and .git metadata, and limits results.', parameters: { type: 'object', properties: {
-    pattern: { type: 'string', description: 'Ripgrep regular expression, or a fixed string when literal is true.' }, path: { type: 'string', minLength: 1 },
-    glob: { type: 'string', minLength: 1 }, ignoreCase: { type: 'boolean', default: false }, literal: { type: 'boolean', default: false },
-    context: { type: 'integer', minimum: 0, maximum: 1000, default: 0 }, limit: { type: 'integer', minimum: 1, default: 100 }
-  }, required: ['pattern'], additionalProperties: false } },
-  { name: 'find', description: 'List regular files matching a glob under a workspace folder, in deterministic path order. Honors .gitignore unless includeIgnored is true, and skips .git metadata.', parameters: { type: 'object', properties: {
-    pattern: { type: 'string', minLength: 1, description: 'Glob; without / matches filenames at any depth.' }, path: { type: 'string', minLength: 1 },
-    limit: { type: 'integer', minimum: 1, default: 1000 },
-    includeIgnored: { type: 'boolean', default: false, description: 'Also list files excluded by .gitignore.' }
-  }, required: ['pattern'], additionalProperties: false } },
-  { name: 'ls', description: 'List immediate entries in a workspace folder.', parameters: { type: 'object', properties: {
-    path: { type: 'string', minLength: 1 }, limit: { type: 'integer', minimum: 1, default: 500 }
-  }, additionalProperties: false } }
+  defineTool('read', 'Read a UTF-8 text file by line, or return a supported image. Paths are relative to the workspace folder unless absolute.'),
+  defineTool('edit', 'Replace text in a file atomically. Quote short passages with oldText, or select a large block by its startText and endText. '
+    + 'All text is matched against the original file. If any edit fails, none are applied and every failure is reported.'),
+  defineTool('write', 'Create or replace a UTF-8 text file atomically. Creates missing parent folders as needed.'),
+  defineTool('grep', 'Search workspace text files with ripgrep. Honors .gitignore, skips binary files and .git metadata, and limits results.'),
+  defineTool('find', 'List regular files matching a glob under a workspace folder, in deterministic path order. Honors .gitignore unless includeIgnored is true, and skips .git metadata.'),
+  defineTool('ls', 'List immediate entries in a workspace folder.')
 ];
 
 /** Provides workspace-confined file tools with the same approval checks as other built-ins. */
